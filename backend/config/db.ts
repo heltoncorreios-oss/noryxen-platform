@@ -56,7 +56,8 @@ export function getDbMode(): DbMode {
 
 async function initSqliteDatabase(): Promise<SqliteDatabaseSync> {
   const { DatabaseSync } = await import('node:sqlite');
-  const dataDir = path.resolve(process.cwd(), '.data');
+  const appRoot = process.env.NORYXEN_APP_ROOT || process.cwd();
+  const dataDir = path.resolve(appRoot, '.data');
   if (!fs.existsSync(dataDir)) {
     fs.mkdirSync(dataDir, { recursive: true });
   }

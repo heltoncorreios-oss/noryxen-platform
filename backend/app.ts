@@ -38,7 +38,8 @@ export function createBackendApp() {
   app.use(express.json({ limit: '1mb' }));
 
   // Serve real installer binaries placed in public/downloads on Hostinger safely
-  const downloadsDir = path.resolve(process.cwd(), 'public', 'downloads');
+  const appRoot = process.env.NORYXEN_APP_ROOT || process.cwd();
+  const downloadsDir = path.resolve(appRoot, 'public', 'downloads');
   if (!fs.existsSync(downloadsDir)) {
     fs.mkdirSync(downloadsDir, { recursive: true });
   }

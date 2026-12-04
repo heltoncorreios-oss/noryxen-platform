@@ -102,18 +102,18 @@ ADMIN_BOOTSTRAP_PASSWORD=
 
 No painel **Websites -> Gerenciar -> Aplicativo Node.js / Implantações -> Editar configurações de compilação** da Hostinger:
 
-1. **Versão do Node.js:** Selecione **Node.js 22.x** (ou **20.x** — ambos executam `server.js` via `dist-server/server.mjs` após o build).
-2. **Arquivo de entrada (Entry file):** `server.js` *(também definido em `"main": "server.js"` no `package.json`)*.
+1. **Versão do Node.js:** Selecione **Node.js 22.x** (ou **20.x**).
+2. **Arquivo de entrada (Entry file):** `server.js` *(definido em `"main": "server.js"` no `package.json`; arquivo CommonJS nativo que carrega dinamicamente o servidor ESM `dist-server/server.mjs`, compatível com `require()` do LiteSpeed sem `ERR_REQUIRE_ASYNC_MODULE`)*.
 3. **Comando de compilação (Build command):**
    ```bash
    npm run build
    ```
-   - `npm run build` compila o frontend React em `dist/` e gera o servidor Node otimizado em `dist-server/server.mjs`.
+   - `npm run build` compila o frontend React em `dist/` e gera o servidor ESM em `dist-server/server.mjs`.
 4. **Comando de inicialização (Start command):**
    ```bash
    npm run start:hostinger
    ```
-   *(ou `npm start` em Node.js 22+).*
+   *(ou `node server.js`).*
 5. **Instalação de dependências:**
    ```bash
    npm install
