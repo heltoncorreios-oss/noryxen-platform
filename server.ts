@@ -16,6 +16,36 @@ type GlobalWithServer = typeof globalThis & {
   [GLOBAL_KEY]?: Promise<Server>;
 };
 
+type ListenTarget =
+  | { type: 'socket'; path: string }
+  | { type: 'port'; port: number };
+
+function resolveListenTarget(rawPort: string | undefined): ListenTarget {
+  const trimmed = typeof rawPort === 'string' ? rawPort.trim() : '';
+
+  if (!trimmed) {
+    return { type: 'port', port: 3000 };
+  }
+
+  // Hostinger LiteSpeed (lsnode) / Passenger podem fornecer socket Unix ou pipe em process.env.PORT
+  if (trimmed.startsWith('/') || trimmed.endsWith('.sock') || trimmed.startsWith('\\\\.\\pipe\\')) {
+    return { type: 'socket', path: trimmed };
+  }
+
+  if (/^\d+$/.test(trimmed)) {
+    const parsed = Number(trimmed);
+    if (Number.isInteger(parsed) && parsed >= 1 && parsed <= 65535) {
+      return { type: 'port', port: parsed };
+    }
+  }
+
+  const sanitized = trimmed.replace(/[^\x20-\x7E]/g, '').slice(0, 32);
+  console.warn(
+    `[NORYXEN] Variável PORT inválida recebida ("${sanitized}"); utilizando porta padrão 3000.`
+  );
+  return { type: 'port', port: 3000 };
+}
+
 export function startServer(): Promise<Server> {
   const g = globalThis as GlobalWithServer;
   if (g[GLOBAL_KEY]) {
@@ -26,7 +56,7 @@ export function startServer(): Promise<Server> {
     await initDatabase();
 
     const app = createBackendApp();
-    const port = Number(process.env.PORT || 3000);
+    const listenTarget = resolveListenTarget(process.env.PORT);
     const isProduction = process.env.NODE_ENV === 'production';
 
     if (!isProduction) {
@@ -50,11 +80,19 @@ export function startServer(): Promise<Server> {
     }
 
     const server = await new Promise<Server>((resolve, reject) => {
-      const srv = app.listen(port, '0.0.0.0', () => {
-        console.log(`NORYXEN servidor ativo na porta ${port} (${getDbMode()})`);
-        resolve(srv);
-      });
-      srv.on('error', reject);
+      if (listenTarget.type === 'socket') {
+        const srv = app.listen(listenTarget.path, () => {
+          console.log(`NORYXEN servidor ativo no socket ${listenTarget.path} (${getDbMode()})`);
+          resolve(srv);
+        });
+        srv.on('error', reject);
+      } else {
+        const srv = app.listen(listenTarget.port, '0.0.0.0', () => {
+          console.log(`NORYXEN servidor ativo na porta ${listenTarget.port} (${getDbMode()})`);
+          resolve(srv);
+        });
+        srv.on('error', reject);
+      }
     });
 
     let shuttingDown = false;
