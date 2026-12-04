@@ -1,11 +1,11 @@
-import { useMemo, useState } from 'react';
-import { Download, Monitor, Search, Globe } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { Download, Globe, Monitor, Search } from 'lucide-react';
 import type { Category, EcosystemIndicators, Solution } from '../../types/index';
+import { formatDateBr, isValidPublicUrl } from '../../utils/urls';
 import { NoryxenLogo } from '../common/NoryxenLogo';
 import { Header } from './Header';
 import { HeroSection } from './HeroSection';
 import { SolutionCard } from './SolutionCard';
-import { SolutionDetailModal } from './SolutionDetailModal';
 
 interface PublicPortalProps {
   solutions: Solution[];
@@ -15,25 +15,11 @@ interface PublicPortalProps {
   error: string | null;
   onRetry: () => void;
   onOpenAdmin: () => void;
+  onOpenSolution: (solution: Solution) => void;
   isAuthenticated: boolean;
-}
-
-function isUsableUrl(url: string | null | undefined): boolean {
-  if (!url) return false;
-  const trimmed = url.trim();
-  return (
-    trimmed.startsWith('https://') ||
-    trimmed.startsWith('http://') ||
-    trimmed.startsWith('/downloads/')
-  );
-}
-
-function formatDateBr(raw: string): string {
-  if (!raw) return '—';
-  const datePart = raw.slice(0, 10);
-  const parts = datePart.split('-');
-  if (parts.length !== 3) return raw;
-  return `${parts[2]}/${parts[1]}/${parts[0]}`;
+  initialCategory?: string;
+  initialSection?: string | null;
+  onClearInitialSection?: () => void;
 }
 
 export function PublicPortal({
@@ -44,12 +30,32 @@ export function PublicPortal({
   error,
   onRetry,
   onOpenAdmin,
+  onOpenSolution,
   isAuthenticated,
+  initialCategory = 'all',
+  initialSection = null,
+  onClearInitialSection,
 }: PublicPortalProps) {
-  const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const [selectedCategory, setSelectedCategory] = useState<string>(initialCategory);
   const [selectedType, setSelectedType] = useState<'all' | 'online' | 'windows'>('all');
   const [searchTerm, setSearchTerm] = useState('');
-  const [activeSolution, setActiveSolution] = useState<Solution | null>(null);
+
+  useEffect(() => {
+    setSelectedCategory(initialCategory);
+    setSelectedType('all');
+  }, [initialCategory]);
+
+  useEffect(() => {
+    if (!initialSection) return;
+    const timer = window.setTimeout(() => {
+      const target = document.getElementById(initialSection);
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+      onClearInitialSection?.();
+    }, 60);
+    return () => window.clearTimeout(timer);
+  }, [initialSection, onClearInitialSection]);
 
   const filteredSolutions = useMemo(() => {
     const term = searchTerm.trim().toLowerCase();
@@ -74,6 +80,11 @@ export function PublicPortal({
       <Header
         onOpenAdmin={onOpenAdmin}
         isAuthenticated={isAuthenticated}
+        onNavigateHome={() => {
+          setSelectedCategory('all');
+          setSelectedType('all');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
         onSelectCategory={(slug) => {
           setSelectedCategory(slug);
           setSelectedType('all');
@@ -115,7 +126,7 @@ export function PublicPortal({
 
           {/* Interactive Filter Controls */}
           <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.08] pb-5">
-            <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-white/[0.08] bg-[#111C2E] p-1">
+            <div className="flex max-w-full flex-wrap items-center gap-1.5 rounded-xl border border-white/[0.08] bg-[#111C2E] p-1">
               <button
                 type="button"
                 onClick={() => setSelectedCategory('all')}
@@ -144,7 +155,7 @@ export function PublicPortal({
               ))}
             </div>
 
-            <div className="flex items-center gap-1.5 rounded-xl border border-white/[0.08] bg-[#111C2E] p-1">
+            <div className="flex max-w-full flex-wrap items-center gap-1.5 rounded-xl border border-white/[0.08] bg-[#111C2E] p-1">
               <button
                 type="button"
                 onClick={() => setSelectedType('all')}
@@ -230,7 +241,7 @@ export function PublicPortal({
                 <SolutionCard
                   key={solution.id}
                   solution={solution}
-                  onOpenDetails={setActiveSolution}
+                  onOpenDetails={onOpenSolution}
                 />
               ))}
             </div>
@@ -280,13 +291,24 @@ export function PublicPortal({
                   ) : (
                     windowsSolutions.map((sol) => {
                       const inst = sol.latest_installer;
-                      const ready = isUsableUrl(inst?.public_url);
+                      const ready = isValidPublicUrl(inst?.public_url);
                       return (
                         <tr
                           key={sol.id}
                           className="transition-colors duration-150 hover:bg-white/[0.02]"
                         >
-                          <td className="px-5 py-4 font-semibold text-slate-100">{sol.name}</td>
+                          <td className="px-5 py-4 font-semibold text-slate-100">
+                            <a
+                              href={`/solucoes/${encodeURIComponent(sol.slug)}`}
+                              onClick={(e) => {
+                                e.preventDefault();
+                                onOpenSolution(sol);
+                              }}
+                              className="text-left hover:text-blue-400 transition-colors"
+                            >
+                              {sol.name}
+                            </a>
+                          </td>
                           <td className="px-5 py-4 font-mono text-xs text-slate-300">
                             {inst?.file_name || 'Aguardando cadastro'}
                           </td>
@@ -312,7 +334,7 @@ export function PublicPortal({
                             ) : (
                               <button
                                 type="button"
-                                onClick={() => setActiveSolution(sol)}
+                                onClick={() => onOpenSolution(sol)}
                                 className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 px-3 py-1.5 text-xs font-medium text-slate-300 hover:border-white/25 hover:text-white whitespace-nowrap cursor-pointer"
                               >
                                 <span>Ver histórico</span>
@@ -359,11 +381,6 @@ export function PublicPortal({
           </div>
         </div>
       </footer>
-
-      <SolutionDetailModal
-        solution={activeSolution}
-        onClose={() => setActiveSolution(null)}
-      />
     </div>
   );
 }

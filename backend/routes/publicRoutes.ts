@@ -4,7 +4,7 @@ import {
   getPublicSolutionBySlug,
   getPublicSolutions,
 } from '../controllers/solutionController.ts';
-import { getDbEngine } from '../config/db.ts';
+import { getDbEngine, getDbMode } from '../config/db.ts';
 
 const router = Router();
 
@@ -12,6 +12,7 @@ router.get('/health', (_req, res) => {
   res.json({
     status: 'ok',
     platform: 'NORYXEN',
+    mode: getDbMode(),
     database: getDbEngine(),
     timestamp: new Date().toISOString(),
   });

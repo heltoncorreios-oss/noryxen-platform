@@ -5,16 +5,22 @@ import { NoryxenLogo } from '../common/NoryxenLogo';
 interface HeaderProps {
   onOpenAdmin: () => void;
   isAuthenticated: boolean;
-  onSelectCategory?: (slug: string) => void;
+  onNavigateHome?: () => void;
+  onSelectCategory?: (slug: string, sectionId?: string) => void;
 }
 
-export function Header({ onOpenAdmin, isAuthenticated, onSelectCategory }: HeaderProps) {
+export function Header({
+  onOpenAdmin,
+  isAuthenticated,
+  onNavigateHome,
+  onSelectCategory,
+}: HeaderProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const handleNavClick = (sectionId: string, categorySlug?: string) => {
     setMobileOpen(false);
-    if (categorySlug && onSelectCategory) {
-      onSelectCategory(categorySlug);
+    if (onSelectCategory) {
+      onSelectCategory(categorySlug ?? 'all', sectionId);
     }
     const target = document.getElementById(sectionId);
     if (target) {
@@ -27,7 +33,14 @@ export function Header({ onOpenAdmin, isAuthenticated, onSelectCategory }: Heade
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-8 px-6 py-4">
         {/* Zone 1: Brand wordmark only */}
         <a
-          href="#topo"
+          href="/"
+          onClick={(e) => {
+            if (onNavigateHome) {
+              e.preventDefault();
+              setMobileOpen(false);
+              onNavigateHome();
+            }
+          }}
           className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] rounded-lg"
           aria-label="NORYXEN — Página inicial"
         >
@@ -106,32 +119,32 @@ export function Header({ onOpenAdmin, isAuthenticated, onSelectCategory }: Heade
 
       {mobileOpen && (
         <div className="md:hidden border-t border-white/[0.08] bg-[#0B1220] px-6 py-4 space-y-3">
-          <nav className="flex flex-col gap-3 text-sm font-medium text-slate-300">
+          <nav className="flex flex-col gap-2 text-sm font-medium text-slate-300">
             <button
               type="button"
               onClick={() => handleNavClick('solucoes', 'all')}
-              className="text-left py-1.5 hover:text-white cursor-pointer"
+              className="text-left py-2 hover:text-white cursor-pointer"
             >
               Soluções
             </button>
             <button
               type="button"
               onClick={() => handleNavClick('solucoes', 'automacoes')}
-              className="text-left py-1.5 hover:text-white cursor-pointer"
+              className="text-left py-2 hover:text-white cursor-pointer"
             >
               Automações
             </button>
             <button
               type="button"
               onClick={() => handleNavClick('solucoes', 'sistemas')}
-              className="text-left py-1.5 hover:text-white cursor-pointer"
+              className="text-left py-2 hover:text-white cursor-pointer"
             >
               Sistemas
             </button>
             <button
               type="button"
               onClick={() => handleNavClick('instaladores')}
-              className="text-left py-1.5 hover:text-white cursor-pointer"
+              className="text-left py-2 hover:text-white cursor-pointer"
             >
               Instaladores
             </button>

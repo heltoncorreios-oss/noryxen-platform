@@ -94,3 +94,29 @@ export function isValidIcon(icon: unknown): icon is string {
 export function isValidEmail(email: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) && email.length <= 190;
 }
+
+export function normalizeReleaseDate(raw: unknown): {
+  valid: boolean;
+  value: string;
+  error?: string;
+} {
+  if (raw === null || raw === undefined || (typeof raw === 'string' && !raw.trim())) {
+    return { valid: true, value: new Date().toISOString().slice(0, 10) };
+  }
+  if (typeof raw !== 'string') {
+    return { valid: false, value: '', error: 'Data de atualização inválida.' };
+  }
+  const trimmed = raw.trim().slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+    return {
+      valid: false,
+      value: '',
+      error: 'Informe a data de atualização no formato AAAA-MM-DD.',
+    };
+  }
+  const parsed = new Date(`${trimmed}T00:00:00Z`);
+  if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== trimmed) {
+    return { valid: false, value: '', error: 'Data de atualização inexistente.' };
+  }
+  return { valid: true, value: trimmed };
+}

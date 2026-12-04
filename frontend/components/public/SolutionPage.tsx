@@ -1,0 +1,417 @@
+import { useEffect, useState } from 'react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  ArrowUpRight,
+  Calendar,
+  CheckCircle2,
+  Clock,
+  Download,
+  ExternalLink,
+  FileText,
+  HardDrive,
+  History,
+  Wrench,
+} from 'lucide-react';
+import type { Solution, SolutionStatus } from '../../types/index';
+import { fetchPublicSolutionBySlug } from '../../services/api';
+import { formatDateBr, isValidPublicUrl } from '../../utils/urls';
+import { IconRenderer } from '../common/IconRenderer';
+import { NoryxenLogo } from '../common/NoryxenLogo';
+import { Header } from './Header';
+
+interface SolutionPageProps {
+  slug: string;
+  initialSolution: Solution | null;
+  allSolutions: Solution[];
+  onBack: (categorySlug?: string, sectionId?: string) => void;
+  onSelectSolution: (solution: Solution) => void;
+  onOpenAdmin: () => void;
+  isAuthenticated: boolean;
+}
+
+const STATUS_META: Record<
+  SolutionStatus,
+  { label: string; colorClass: string; Icon: typeof CheckCircle2 }
+> = {
+  active: { label: 'Ativo', colorClass: 'text-emerald-400', Icon: CheckCircle2 },
+  deploying: { label: 'Em implantação', colorClass: 'text-amber-400', Icon: Clock },
+  maintenance: { label: 'Manutenção', colorClass: 'text-sky-400', Icon: Wrench },
+  draft: { label: 'Rascunho', colorClass: 'text-slate-400', Icon: FileText },
+};
+
+export function SolutionPage({
+  slug,
+  initialSolution,
+  allSolutions,
+  onBack,
+  onSelectSolution,
+  onOpenAdmin,
+  isAuthenticated,
+}: SolutionPageProps) {
+  const [solution, setSolution] = useState<Solution | null>(initialSolution);
+  const [loading, setLoading] = useState<boolean>(!initialSolution);
+  const [notFound, setNotFound] = useState<boolean>(false);
+
+  useEffect(() => {
+    let active = true;
+    setSolution(initialSolution);
+    setLoading(!initialSolution);
+    setNotFound(false);
+
+    fetchPublicSolutionBySlug(slug)
+      .then((res) => {
+        if (active) {
+          setSolution(res.solution);
+          setNotFound(false);
+        }
+      })
+      .catch(() => {
+        if (active && !initialSolution) {
+          setNotFound(true);
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [slug, initialSolution]);
+
+  const statusInfo = solution
+    ? STATUS_META[solution.status] ?? STATUS_META.active
+    : STATUS_META.active;
+  const StatusIcon = statusInfo.Icon;
+  const isWindows = solution?.publication_type === 'windows';
+  const latestInstaller = solution?.latest_installer ?? null;
+  const hasAccessUrl = isValidPublicUrl(solution?.access_url);
+  const hasInstallerUrl = isValidPublicUrl(latestInstaller?.public_url);
+
+  const currentIdx = allSolutions.findIndex((s) => s.slug === slug);
+  const prevSolution = currentIdx > 0 ? allSolutions[currentIdx - 1] : null;
+  const nextSolution =
+    currentIdx >= 0 && currentIdx < allSolutions.length - 1
+      ? allSolutions[currentIdx + 1]
+      : null;
+
+  return (
+    <div className="min-h-screen bg-[#0B1220] text-slate-100 flex flex-col">
+      <Header
+        onOpenAdmin={onOpenAdmin}
+        isAuthenticated={isAuthenticated}
+        onNavigateHome={() => onBack()}
+        onSelectCategory={(catSlug, sectionId) => onBack(catSlug, sectionId)}
+      />
+
+      <main className="flex-1 mx-auto w-full max-w-5xl px-6 py-10 sm:py-12">
+        <button
+          type="button"
+          onClick={() => onBack()}
+          className="inline-flex items-center gap-2 text-sm font-medium text-slate-300 hover:text-white transition-colors cursor-pointer"
+        >
+          <ArrowLeft className="w-4 h-4 text-[#2563EB]" aria-hidden="true" />
+          <span>Voltar para todas as soluções</span>
+        </button>
+
+        {loading ? (
+          <div className="mt-8 space-y-6">
+            <div className="h-44 animate-pulse rounded-2xl border border-white/[0.08] bg-[#17243A]" />
+            <div className="h-64 animate-pulse rounded-2xl border border-white/[0.08] bg-[#17243A]" />
+          </div>
+        ) : notFound || !solution ? (
+          <div className="mt-10 rounded-2xl border border-white/[0.08] bg-[#17243A] p-10 text-center">
+            <h1 className="font-display text-2xl font-bold text-slate-50">
+              Solução não encontrada
+            </h1>
+            <p className="mt-2 text-sm text-slate-400">
+              A solução solicitada não está disponível ou foi despublicada no painel administrativo.
+            </p>
+            <button
+              type="button"
+              onClick={() => onBack()}
+              className="mt-6 rounded-xl bg-[#2563EB] px-5 py-2.5 text-xs font-semibold text-white hover:bg-blue-500 cursor-pointer"
+            >
+              Retornar ao catálogo
+            </button>
+          </div>
+        ) : (
+          <div className="mt-8 space-y-8">
+            {/* Main Solution Header Card */}
+            <section className="rounded-2xl border border-white/[0.08] bg-[#17243A] p-6 sm:p-8">
+              <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.08] pb-5">
+                <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
+                  <span className="font-medium text-slate-300">{solution.category_name}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>{isWindows ? 'Aplicativo Windows' : 'Aplicação online'}</span>
+                  <span aria-hidden="true">·</span>
+                  <span className="font-mono tabular-nums text-slate-300">v{solution.version}</span>
+                </div>
+
+                <span
+                  className={`inline-flex items-center gap-1.5 text-xs font-medium ${statusInfo.colorClass}`}
+                >
+                  <StatusIcon className="w-4 h-4" aria-hidden="true" />
+                  <span>{statusInfo.label}</span>
+                </span>
+              </div>
+
+              <div className="mt-6 flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
+                <div className="flex items-start gap-4">
+                  <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-white/10 bg-[#0B1220] text-[#2563EB]">
+                    <IconRenderer name={solution.icon} className="h-7 w-7" />
+                  </div>
+                  <div>
+                    <h1 className="font-display text-2xl font-bold tracking-tight text-slate-50 sm:text-3xl">
+                      {solution.name}
+                    </h1>
+                    <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-300 sm:text-base">
+                      {solution.description}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="shrink-0">
+                  {isWindows ? (
+                    hasInstallerUrl && latestInstaller ? (
+                      <a
+                        href={latestInstaller.public_url}
+                        download={latestInstaller.file_name}
+                        className="inline-flex items-center gap-2 rounded-xl bg-[#2563EB] px-5 py-3 text-sm font-semibold text-white hover:bg-blue-500 whitespace-nowrap"
+                      >
+                        <Download className="w-4 h-4" />
+                        <span>Baixar instalador</span>
+                      </a>
+                    ) : (
+                      <span className="inline-block rounded-xl border border-white/12 bg-[#0B1220] px-4 py-2.5 text-xs font-medium text-amber-400">
+                        URL do instalador pendente na hospedagem
+                      </span>
+                    )
+                  ) : hasAccessUrl ? (
+                    <a
+                      href={solution.access_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-2 rounded-xl bg-[#2563EB] px-5 py-3 text-sm font-semibold text-white hover:bg-blue-500 whitespace-nowrap"
+                    >
+                      <span>Acessar sistema</span>
+                      <ExternalLink className="w-4 h-4" />
+                    </a>
+                  ) : (
+                    <span className="inline-block rounded-xl border border-white/12 bg-[#0B1220] px-4 py-2.5 text-xs font-medium text-amber-400">
+                      Endereço de acesso pendente de configuração
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              {solution.long_description && (
+                <div className="mt-6 border-t border-white/[0.08] pt-6">
+                  <h2 className="text-xs font-semibold tracking-wide text-slate-400">
+                    Visão Técnica e Operacional
+                  </h2>
+                  <p className="mt-2 text-sm leading-relaxed text-slate-200">
+                    {solution.long_description}
+                  </p>
+                </div>
+              )}
+            </section>
+
+            {/* Distribution / Installer Section */}
+            {isWindows ? (
+              <section className="rounded-2xl border border-white/[0.08] bg-[#17243A] p-6 sm:p-8 space-y-5">
+                <div>
+                  <h2 className="font-display text-lg font-bold text-slate-50">
+                    Pacote de Instalação Windows (.exe)
+                  </h2>
+                  <p className="mt-1 text-xs text-slate-400">
+                    Metadados e histórico de distribuições armazenadas na hospedagem NORYXEN.
+                  </p>
+                </div>
+
+                {latestInstaller ? (
+                  <div className="rounded-xl border border-white/[0.08] bg-[#0B1220] p-5 space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-4">
+                      <div className="min-w-0">
+                        <p className="font-mono text-sm font-semibold text-slate-100 break-all">
+                          {latestInstaller.file_name}
+                        </p>
+                        {latestInstaller.changelog && (
+                          <p className="mt-1 text-xs text-slate-300">{latestInstaller.changelog}</p>
+                        )}
+                      </div>
+                      {hasInstallerUrl && (
+                        <a
+                          href={latestInstaller.public_url}
+                          download={latestInstaller.file_name}
+                          className="inline-flex items-center gap-2 rounded-xl bg-[#2563EB] px-4 py-2 text-xs font-semibold text-white hover:bg-blue-500 whitespace-nowrap"
+                        >
+                          <Download className="w-3.5 h-3.5" />
+                          <span>Download v{latestInstaller.version}</span>
+                        </a>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-3 border-t border-white/[0.08] pt-4 text-xs sm:grid-cols-3">
+                      <div className="text-slate-300">
+                        <span className="text-slate-400">Versão: </span>
+                        <span className="font-mono tabular-nums">v{latestInstaller.version}</span>
+                      </div>
+                      <div className="flex items-center gap-2 text-slate-300">
+                        <HardDrive className="w-3.5 h-3.5 text-slate-400" />
+                        <span className="tabular-nums">{latestInstaller.file_size}</span>
+                      </div>
+                      <div className="flex items-center gap-2 text-slate-300">
+                        <Calendar className="w-3.5 h-3.5 text-slate-400" />
+                        <span className="tabular-nums">
+                          {formatDateBr(latestInstaller.release_date)}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="text-xs text-slate-400">
+                    Nenhum instalador cadastrado para este aplicativo.
+                  </p>
+                )}
+
+                {solution.installers.length > 1 && (
+                  <div className="space-y-2">
+                    <h3 className="text-xs font-semibold text-slate-400">Versões Anteriores</h3>
+                    <div className="divide-y divide-white/[0.06] rounded-xl border border-white/[0.08] bg-[#0B1220]">
+                      {solution.installers.slice(1).map((inst) => (
+                        <div
+                          key={inst.id}
+                          className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-xs"
+                        >
+                          <div>
+                            <span className="font-mono text-slate-200">{inst.file_name}</span>
+                            <span className="mx-2 text-slate-600">·</span>
+                            <span className="font-mono tabular-nums text-slate-400">
+                              v{inst.version}
+                            </span>
+                            <span className="mx-2 text-slate-600">·</span>
+                            <span className="tabular-nums text-slate-400">{inst.file_size}</span>
+                          </div>
+                          {isValidPublicUrl(inst.public_url) ? (
+                            <a
+                              href={inst.public_url}
+                              download={inst.file_name}
+                              className="inline-flex items-center gap-1 text-[#2563EB] hover:text-blue-400 font-medium"
+                            >
+                              <span>Download</span>
+                              <ArrowUpRight className="w-3.5 h-3.5" />
+                            </a>
+                          ) : (
+                            <span className="text-slate-500">URL pendente</span>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </section>
+            ) : (
+              <section className="rounded-2xl border border-white/[0.08] bg-[#17243A] p-6 sm:p-8">
+                <h2 className="font-display text-lg font-bold text-slate-50">
+                  Acesso à Aplicação Online
+                </h2>
+                <p className="mt-2 font-mono text-xs text-slate-300 break-all">
+                  {hasAccessUrl
+                    ? solution.access_url
+                    : 'Endereço de acesso ainda não configurado no painel administrativo.'}
+                </p>
+              </section>
+            )}
+
+            {/* Version History */}
+            <section className="rounded-2xl border border-white/[0.08] bg-[#17243A] p-6 sm:p-8">
+              <div className="flex items-center gap-2">
+                <History className="w-4 h-4 text-[#2563EB]" />
+                <h2 className="font-display text-lg font-bold text-slate-50">
+                  Histórico de Versões
+                </h2>
+              </div>
+
+              {solution.version_history.length === 0 ? (
+                <p className="mt-3 text-xs text-slate-400">
+                  Nenhum registro de versão cadastrado até o momento.
+                </p>
+              ) : (
+                <div className="mt-4 divide-y divide-white/[0.08] rounded-xl border border-white/[0.08] bg-[#0B1220]">
+                  {solution.version_history.map((entry) => (
+                    <div key={entry.id} className="p-4">
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="font-mono text-xs font-semibold text-slate-100 tabular-nums">
+                          v{entry.version}
+                        </span>
+                        <span className="text-xs text-slate-400 tabular-nums">
+                          {formatDateBr(entry.released_at)}
+                        </span>
+                      </div>
+                      <p className="mt-1.5 text-xs leading-relaxed text-slate-300">
+                        {entry.release_notes}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+
+            {/* Sibling Solution Navigation */}
+            {(prevSolution || nextSolution) && (
+              <nav
+                aria-label="Navegação entre soluções"
+                className="grid grid-cols-1 gap-4 border-t border-white/[0.08] pt-6 sm:grid-cols-2"
+              >
+                {prevSolution ? (
+                  <button
+                    type="button"
+                    onClick={() => onSelectSolution(prevSolution)}
+                    className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.08] bg-[#17243A] p-4 text-left transition-colors hover:border-blue-500/40 cursor-pointer"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-xs text-slate-400">Solução anterior</p>
+                      <p className="mt-1 font-display text-sm font-semibold text-slate-100 truncate">
+                        {prevSolution.name}
+                      </p>
+                    </div>
+                    <ArrowLeft className="w-4 h-4 shrink-0 text-[#2563EB]" aria-hidden="true" />
+                  </button>
+                ) : (
+                  <div />
+                )}
+
+                {nextSolution && (
+                  <button
+                    type="button"
+                    onClick={() => onSelectSolution(nextSolution)}
+                    className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.08] bg-[#17243A] p-4 text-left transition-colors hover:border-blue-500/40 cursor-pointer"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-xs text-slate-400">Próxima solução</p>
+                      <p className="mt-1 font-display text-sm font-semibold text-slate-100 truncate">
+                        {nextSolution.name}
+                      </p>
+                    </div>
+                    <ArrowRight className="w-4 h-4 shrink-0 text-[#2563EB]" aria-hidden="true" />
+                  </button>
+                )}
+              </nav>
+            )}
+          </div>
+        )}
+      </main>
+
+      <footer className="border-t border-white/[0.08] bg-[#0B1220]">
+        <div className="mx-auto flex max-w-6xl flex-col gap-4 px-6 py-8 sm:flex-row sm:items-center sm:justify-between">
+          <NoryxenLogo />
+          <p className="text-xs text-slate-400">
+            noryxen.store · Tecnologia que simplifica. Inteligência que transforma.
+          </p>
+        </div>
+      </footer>
+    </div>
+  );
+}

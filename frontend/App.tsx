@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AdminAuthView } from './components/admin/AdminAuthView';
 import { AdminDashboard } from './components/admin/AdminDashboard';
 import { PublicPortal } from './components/public/PublicPortal';
+import { SolutionPage } from './components/public/SolutionPage';
 import {
   fetchPublicCategories,
   fetchPublicSolutions,
@@ -13,12 +14,28 @@ import type {
   Solution,
 } from './types/index';
 
-type ViewMode = 'public' | 'admin';
+type RouteState =
+  | { view: 'public' }
+  | { view: 'admin' }
+  | { view: 'solution'; slug: string };
+
+function parseRoute(pathname: string): RouteState {
+  if (pathname.startsWith('/admin')) {
+    return { view: 'admin' };
+  }
+  const match = pathname.match(/^\/solucoes\/([^/]+)\/?$/);
+  if (match && match[1]) {
+    return { view: 'solution', slug: decodeURIComponent(match[1]) };
+  }
+  return { view: 'public' };
+}
 
 export default function App() {
-  const [viewMode, setViewMode] = useState<ViewMode>(() =>
-    window.location.pathname.startsWith('/admin') ? 'admin' : 'public'
+  const [route, setRoute] = useState<RouteState>(() =>
+    parseRoute(window.location.pathname)
   );
+  const [portalCategory, setPortalCategory] = useState<string>('all');
+  const [portalSection, setPortalSection] = useState<string | null>(null);
 
   // Admin auth token & user kept strictly in React memory (never localStorage)
   const [authToken, setAuthToken] = useState<string | null>(null);
@@ -60,24 +77,34 @@ export default function App() {
     loadPublicData();
   }, [loadPublicData]);
 
-  // Sync SPA URL cleanly without full-page reloads
-  const navigateTo = (mode: ViewMode) => {
-    setViewMode(mode);
-    const targetPath = mode === 'admin' ? '/admin' : '/';
+  const navigateTo = useCallback((nextRoute: RouteState) => {
+    setRoute(nextRoute);
+    const targetPath =
+      nextRoute.view === 'admin'
+        ? '/admin'
+        : nextRoute.view === 'solution'
+        ? `/solucoes/${encodeURIComponent(nextRoute.slug)}`
+        : '/';
     if (window.location.pathname !== targetPath) {
       window.history.pushState({}, '', targetPath);
     }
-  };
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, []);
 
   useEffect(() => {
     const handlePopState = () => {
-      setViewMode(window.location.pathname.startsWith('/admin') ? 'admin' : 'public');
+      setRoute(parseRoute(window.location.pathname));
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
-  if (viewMode === 'admin') {
+  const matchedSolution = useMemo(() => {
+    if (route.view !== 'solution') return null;
+    return solutions.find((s) => s.slug === route.slug) ?? null;
+  }, [route, solutions]);
+
+  if (route.view === 'admin') {
     if (!authToken || !adminUser) {
       return (
         <AdminAuthView
@@ -85,7 +112,7 @@ export default function App() {
             setAuthToken(token);
             setAdminUser(admin);
           }}
-          onBack={() => navigateTo('public')}
+          onBack={() => navigateTo({ view: 'public' })}
         />
       );
     }
@@ -97,10 +124,28 @@ export default function App() {
         onLogout={() => {
           setAuthToken(null);
           setAdminUser(null);
-          navigateTo('public');
+          navigateTo({ view: 'public' });
         }}
-        onExitToPortal={() => navigateTo('public')}
+        onExitToPortal={() => navigateTo({ view: 'public' })}
         onDataChanged={loadPublicData}
+      />
+    );
+  }
+
+  if (route.view === 'solution') {
+    return (
+      <SolutionPage
+        slug={route.slug}
+        initialSolution={matchedSolution}
+        allSolutions={solutions}
+        onBack={(categorySlug, sectionId) => {
+          setPortalCategory(categorySlug ?? 'all');
+          setPortalSection(sectionId ?? null);
+          navigateTo({ view: 'public' });
+        }}
+        onSelectSolution={(sol) => navigateTo({ view: 'solution', slug: sol.slug })}
+        onOpenAdmin={() => navigateTo({ view: 'admin' })}
+        isAuthenticated={Boolean(authToken && adminUser)}
       />
     );
   }
@@ -113,8 +158,12 @@ export default function App() {
       loading={loading}
       error={error}
       onRetry={loadPublicData}
-      onOpenAdmin={() => navigateTo('admin')}
+      onOpenAdmin={() => navigateTo({ view: 'admin' })}
+      onOpenSolution={(sol) => navigateTo({ view: 'solution', slug: sol.slug })}
       isAuthenticated={Boolean(authToken && adminUser)}
+      initialCategory={portalCategory}
+      initialSection={portalSection}
+      onClearInitialSection={() => setPortalSection(null)}
     />
   );
 }

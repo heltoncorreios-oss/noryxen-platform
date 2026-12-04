@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { History, PackagePlus, Pencil, Trash2, X } from 'lucide-react';
 import type { Installer, Solution } from '../../types/index';
 import {
@@ -37,6 +37,16 @@ export function InstallerManagerModal({
 
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !submitting) {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose, submitting]);
 
   const startEditInstaller = (inst: Installer) => {
     setEditingInstaller(inst);

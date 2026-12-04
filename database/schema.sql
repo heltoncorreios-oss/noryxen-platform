@@ -1,11 +1,16 @@
 -- NORYXEN — Schema MySQL para Hostinger Business
 -- Compatível com MySQL 8.0+ e MariaDB 10.6+
+--
+-- Instrução para phpMyAdmin na Hostinger:
+-- 1. Crie o banco de dados pelo hPanel (Bancos de Dados MySQL).
+-- 2. Selecione o banco criado no phpMyAdmin e importe este arquivo diretamente.
+-- (Caso execute em servidor próprio com permissão global, descomente CREATE DATABASE / USE abaixo.)
+--
+-- CREATE DATABASE IF NOT EXISTS noryxen_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+-- USE noryxen_db;
 
-CREATE DATABASE IF NOT EXISTS noryxen_db
-  CHARACTER SET utf8mb4
-  COLLATE utf8mb4_unicode_ci;
-
-USE noryxen_db;
+SET NAMES utf8mb4;
+SET FOREIGN_KEY_CHECKS = 1;
 
 CREATE TABLE IF NOT EXISTS admins (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -17,7 +22,8 @@ CREATE TABLE IF NOT EXISTS admins (
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
-  UNIQUE KEY uq_admins_email (email)
+  UNIQUE KEY uq_admins_email (email),
+  KEY idx_admins_active (active)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS categories (
@@ -28,7 +34,8 @@ CREATE TABLE IF NOT EXISTS categories (
   display_order INT NOT NULL DEFAULT 0,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
-  UNIQUE KEY uq_categories_slug (slug)
+  UNIQUE KEY uq_categories_slug (slug),
+  KEY idx_categories_order (display_order)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS solutions (
@@ -53,6 +60,7 @@ CREATE TABLE IF NOT EXISTS solutions (
   KEY idx_solutions_category (category_id),
   KEY idx_solutions_status (status),
   KEY idx_solutions_published (is_published),
+  KEY idx_solutions_order (is_published, display_order),
   CONSTRAINT fk_solutions_category
     FOREIGN KEY (category_id) REFERENCES categories (id)
     ON DELETE RESTRICT ON UPDATE CASCADE
@@ -73,6 +81,7 @@ CREATE TABLE IF NOT EXISTS installers (
   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
   KEY idx_installers_solution (solution_id),
+  KEY idx_installers_latest (solution_id, is_latest),
   CONSTRAINT fk_installers_solution
     FOREIGN KEY (solution_id) REFERENCES solutions (id)
     ON DELETE CASCADE ON UPDATE CASCADE
@@ -88,6 +97,7 @@ CREATE TABLE IF NOT EXISTS version_history (
   created_by INT UNSIGNED NULL,
   PRIMARY KEY (id),
   KEY idx_history_solution (solution_id),
+  KEY idx_history_released (solution_id, released_at),
   CONSTRAINT fk_history_solution
     FOREIGN KEY (solution_id) REFERENCES solutions (id)
     ON DELETE CASCADE ON UPDATE CASCADE,

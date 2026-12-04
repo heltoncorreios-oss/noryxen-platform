@@ -82,6 +82,8 @@ export function AdminDashboard({
   const [newAdminName, setNewAdminName] = useState('');
   const [newAdminEmail, setNewAdminEmail] = useState('');
   const [newAdminPassword, setNewAdminPassword] = useState('');
+  const [savingPassword, setSavingPassword] = useState(false);
+  const [creatingAdmin, setCreatingAdmin] = useState(false);
 
   const loadAdminData = useCallback(async () => {
     try {
@@ -107,6 +109,12 @@ export function AdminDashboard({
   useEffect(() => {
     loadAdminData();
   }, [loadAdminData]);
+
+  useEffect(() => {
+    if (!toast || toast.type !== 'ok') return;
+    const timer = window.setTimeout(() => setToast(null), 5000);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
 
   const refreshAll = async () => {
     await loadAdminData();
@@ -224,6 +232,7 @@ export function AdminDashboard({
 
   const handleChangePassword = async (e: FormEvent) => {
     e.preventDefault();
+    setSavingPassword(true);
     try {
       await changeAdminPassword(token, { currentPassword, newPassword });
       setCurrentPassword('');
@@ -234,11 +243,14 @@ export function AdminDashboard({
         type: 'err',
         text: err instanceof Error ? err.message : 'Erro ao atualizar senha.',
       });
+    } finally {
+      setSavingPassword(false);
     }
   };
 
   const handleCreateAdmin = async (e: FormEvent) => {
     e.preventDefault();
+    setCreatingAdmin(true);
     try {
       await createAdmin(token, {
         name: newAdminName,
@@ -255,6 +267,8 @@ export function AdminDashboard({
         type: 'err',
         text: err instanceof Error ? err.message : 'Erro ao cadastrar administrador.',
       });
+    } finally {
+      setCreatingAdmin(false);
     }
   };
 
@@ -638,13 +652,22 @@ export function AdminDashboard({
                             Editar
                           </button>
                           {confirmDeleteCatId === cat.id ? (
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteCategory(cat.id)}
-                              className="rounded-lg bg-red-600 px-2.5 py-1 font-semibold text-white cursor-pointer"
-                            >
-                              Confirmar
-                            </button>
+                            <span className="inline-flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteCategory(cat.id)}
+                                className="rounded-lg bg-red-600 px-2.5 py-1 font-semibold text-white hover:bg-red-500 cursor-pointer"
+                              >
+                                Confirmar
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setConfirmDeleteCatId(null)}
+                                className="rounded-lg border border-white/10 px-2 py-1 text-slate-300 hover:text-white cursor-pointer"
+                              >
+                                Cancelar
+                              </button>
+                            </span>
                           ) : (
                             <button
                               type="button"
@@ -758,9 +781,10 @@ export function AdminDashboard({
                 </div>
                 <button
                   type="submit"
-                  className="rounded-xl bg-[#2563EB] px-4 py-2.5 text-xs font-semibold text-white hover:bg-blue-500 cursor-pointer"
+                  disabled={savingPassword}
+                  className="rounded-xl bg-[#2563EB] px-4 py-2.5 text-xs font-semibold text-white hover:bg-blue-500 disabled:opacity-60 cursor-pointer"
                 >
-                  Atualizar senha
+                  {savingPassword ? 'Atualizando...' : 'Atualizar senha'}
                 </button>
               </form>
 
@@ -799,9 +823,10 @@ export function AdminDashboard({
                   />
                   <button
                     type="submit"
-                    className="rounded-xl bg-[#2563EB] px-4 py-2.5 text-xs font-semibold text-white hover:bg-blue-500 cursor-pointer"
+                    disabled={creatingAdmin}
+                    className="rounded-xl bg-[#2563EB] px-4 py-2.5 text-xs font-semibold text-white hover:bg-blue-500 disabled:opacity-60 cursor-pointer"
                   >
-                    Adicionar administrador
+                    {creatingAdmin ? 'Cadastrando...' : 'Adicionar administrador'}
                   </button>
                 </form>
 

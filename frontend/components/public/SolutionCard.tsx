@@ -8,6 +8,7 @@ import {
   Wrench,
 } from 'lucide-react';
 import type { Solution, SolutionStatus } from '../../types/index';
+import { isValidPublicUrl } from '../../utils/urls';
 import { IconRenderer } from '../common/IconRenderer';
 
 interface SolutionCardProps {
@@ -41,31 +42,20 @@ const STATUS_META: Record<
   },
 };
 
-function isUsableUrl(url: string | null | undefined): boolean {
-  if (!url) return false;
-  const trimmed = url.trim();
-  if (!trimmed) return false;
-  return (
-    trimmed.startsWith('https://') ||
-    trimmed.startsWith('http://') ||
-    trimmed.startsWith('/downloads/')
-  );
-}
-
 export function SolutionCard({ solution, onOpenDetails }: SolutionCardProps) {
   const statusInfo = STATUS_META[solution.status] ?? STATUS_META.active;
   const StatusIcon = statusInfo.Icon;
 
   const isWindows = solution.publication_type === 'windows';
   const latestInstaller = solution.latest_installer;
-  const hasAccessUrl = isUsableUrl(solution.access_url);
-  const hasInstallerUrl = isUsableUrl(latestInstaller?.public_url);
+  const hasAccessUrl = isValidPublicUrl(solution.access_url);
+  const hasInstallerUrl = isValidPublicUrl(latestInstaller?.public_url);
 
   return (
     <article className="flex flex-col justify-between rounded-2xl border border-white/[0.08] bg-[#17243A] p-6 transition-colors duration-150 hover:border-blue-500/40">
       <div>
         {/* Top unboxed metadata row — zero pill discipline */}
-        <div className="flex items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
           <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
             <span className="font-medium text-slate-300">{solution.category_name}</span>
             <span aria-hidden="true">·</span>
@@ -89,7 +79,16 @@ export function SolutionCard({ solution, onOpenDetails }: SolutionCardProps) {
           </div>
           <div className="min-w-0">
             <h3 className="font-display text-lg font-semibold leading-snug text-slate-50">
-              {solution.name}
+              <a
+                href={`/solucoes/${encodeURIComponent(solution.slug)}`}
+                onClick={(e) => {
+                  e.preventDefault();
+                  onOpenDetails(solution);
+                }}
+                className="transition-colors duration-150 hover:text-blue-400 focus-visible:outline-none focus-visible:underline"
+              >
+                {solution.name}
+              </a>
             </h3>
           </div>
         </div>
@@ -152,14 +151,17 @@ export function SolutionCard({ solution, onOpenDetails }: SolutionCardProps) {
           </button>
         )}
 
-        <button
-          type="button"
-          onClick={() => onOpenDetails(solution)}
-          className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-transparent px-3.5 py-2.5 text-xs font-medium text-slate-300 transition-colors duration-150 hover:border-white/25 hover:text-white whitespace-nowrap shrink-0 cursor-pointer"
+        <a
+          href={`/solucoes/${encodeURIComponent(solution.slug)}`}
+          onClick={(e) => {
+            e.preventDefault();
+            onOpenDetails(solution);
+          }}
+          className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-transparent px-3.5 py-2.5 text-xs font-medium text-slate-300 transition-colors duration-150 hover:border-white/25 hover:text-white whitespace-nowrap shrink-0"
         >
           <Info className="w-3.5 h-3.5" aria-hidden="true" />
-          <span>Versões</span>
-        </button>
+          <span>Detalhes</span>
+        </a>
       </div>
     </article>
   );

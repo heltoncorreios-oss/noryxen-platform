@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import express from 'express';
 import { createBackendApp } from './backend/app.ts';
-import { initDatabase } from './backend/config/db.ts';
+import { closeDatabase, getDbMode, initDatabase } from './backend/config/db.ts';
 
 async function startServer(): Promise<void> {
   await initDatabase();
@@ -32,9 +32,20 @@ async function startServer(): Promise<void> {
     });
   }
 
-  app.listen(port, '0.0.0.0', () => {
-    console.log(`NORYXEN servidor ativo na porta ${port}`);
+  const server = app.listen(port, '0.0.0.0', () => {
+    console.log(`NORYXEN servidor ativo na porta ${port} (${getDbMode()})`);
   });
+
+  const shutdown = async (signal: string) => {
+    console.log(`Encerrando servidor NORYXEN (${signal})...`);
+    server.close(async () => {
+      await closeDatabase();
+      process.exit(0);
+    });
+  };
+
+  process.on('SIGINT', () => void shutdown('SIGINT'));
+  process.on('SIGTERM', () => void shutdown('SIGTERM'));
 }
 
 startServer().catch((err) => {

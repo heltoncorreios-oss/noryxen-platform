@@ -15,10 +15,13 @@ export function createBackendApp() {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
 
-    const allowedOrigin = process.env.ALLOWED_ORIGIN?.trim();
+    const allowedOrigins = (process.env.ALLOWED_ORIGIN || '')
+      .split(',')
+      .map((origin) => origin.trim())
+      .filter(Boolean);
     const requestOrigin = req.headers.origin;
-    if (allowedOrigin && requestOrigin && requestOrigin === allowedOrigin) {
-      res.setHeader('Access-Control-Allow-Origin', allowedOrigin);
+    if (requestOrigin && allowedOrigins.includes(requestOrigin)) {
+      res.setHeader('Access-Control-Allow-Origin', requestOrigin);
       res.setHeader('Vary', 'Origin');
       res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
       res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
@@ -50,6 +53,11 @@ export function createBackendApp() {
     const resolvedPath = path.resolve(downloadsDir, requestedRel);
     if (!resolvedPath.startsWith(downloadsDir + path.sep)) {
       res.status(403).json({ error: 'Acesso negado.' });
+      return;
+    }
+
+    if (path.basename(resolvedPath).startsWith('.')) {
+      res.status(404).json({ error: 'Arquivo não disponível para download.' });
       return;
     }
 

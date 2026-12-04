@@ -1,10 +1,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
+import type { DatabaseSync as SqliteDatabaseSync } from 'node:sqlite';
 import mysql from 'mysql2/promise';
 import type { Pool, RowDataPacket, ResultSetHeader } from 'mysql2/promise';
+import { DEMO_CATEGORIES, DEMO_SOLUTIONS } from './seedData.ts';
 
 export type DbEngine = 'mysql' | 'sqlite';
+export type DbMode = 'local-demo' | 'production-mysql';
 
 export interface QueryExecutionResult {
   insertId: number;
@@ -12,24 +14,48 @@ export interface QueryExecutionResult {
 }
 
 let mysqlPool: Pool | null = null;
-let sqliteDb: DatabaseSync | null = null;
+let sqliteDb: SqliteDatabaseSync | null = null;
 let activeEngine: DbEngine = 'sqlite';
+let activeMode: DbMode = 'local-demo';
 let initialized = false;
 let initPromise: Promise<void> | null = null;
 
-function hasMysqlConfig(): boolean {
-  return Boolean(
-    process.env.DB_HOST &&
-    process.env.DB_USER &&
-    process.env.DB_NAME
+function shouldUseMysql(): boolean {
+  const explicitMode = process.env.DB_MODE?.trim().toLowerCase();
+  if (explicitMode === 'local') {
+    return false;
+  }
+
+  const isProduction = process.env.NODE_ENV === 'production';
+  const hasCredentials = Boolean(
+    process.env.DB_HOST?.trim() &&
+    process.env.DB_USER?.trim() &&
+    process.env.DB_NAME?.trim()
   );
+
+  // If DB_MODE=mysql is explicitly configured, require credentials instead of falling back silently
+  if (explicitMode === 'mysql') {
+    if (!hasCredentials) {
+      throw new Error(
+        'DB_MODE=mysql está configurado, mas DB_HOST, DB_USER ou DB_NAME estão ausentes no ambiente.'
+      );
+    }
+    return true;
+  }
+
+  return isProduction && hasCredentials;
 }
 
 export function getDbEngine(): DbEngine {
   return activeEngine;
 }
 
-function initSqliteDatabase(): DatabaseSync {
+export function getDbMode(): DbMode {
+  return activeMode;
+}
+
+async function initSqliteDatabase(): Promise<SqliteDatabaseSync> {
+  const { DatabaseSync } = await import('node:sqlite');
   const dataDir = path.resolve(process.cwd(), '.data');
   if (!fs.existsSync(dataDir)) {
     fs.mkdirSync(dataDir, { recursive: true });
@@ -42,7 +68,6 @@ function initSqliteDatabase(): DatabaseSync {
 
 async function ensureSchemaAndSeed(): Promise<void> {
   if (activeEngine === 'mysql' && mysqlPool) {
-    // Ensure tables exist if user hasn't manually imported schema.sql yet
     await mysqlPool.query(`
       CREATE TABLE IF NOT EXISTS admins (
         id INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -66,7 +91,8 @@ async function ensureSchemaAndSeed(): Promise<void> {
         display_order INT NOT NULL DEFAULT 0,
         created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
         PRIMARY KEY (id),
-        UNIQUE KEY uq_categories_slug (slug)
+        UNIQUE KEY uq_categories_slug (slug),
+        KEY idx_categories_order (display_order)
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
     `);
     await mysqlPool.query(`
@@ -90,6 +116,9 @@ async function ensureSchemaAndSeed(): Promise<void> {
         PRIMARY KEY (id),
         UNIQUE KEY uq_solutions_slug (slug),
         KEY idx_solutions_category (category_id),
+        KEY idx_solutions_status (status),
+        KEY idx_solutions_published (is_published),
+        KEY idx_solutions_order (is_published, display_order),
         CONSTRAINT fk_solutions_category FOREIGN KEY (category_id) REFERENCES categories (id)
           ON DELETE RESTRICT ON UPDATE CASCADE
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
@@ -110,6 +139,7 @@ async function ensureSchemaAndSeed(): Promise<void> {
         updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
         PRIMARY KEY (id),
         KEY idx_installers_solution (solution_id),
+        KEY idx_installers_latest (solution_id, is_latest),
         CONSTRAINT fk_installers_solution FOREIGN KEY (solution_id) REFERENCES solutions (id)
           ON DELETE CASCADE ON UPDATE CASCADE
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
@@ -125,6 +155,7 @@ async function ensureSchemaAndSeed(): Promise<void> {
         created_by INT UNSIGNED NULL,
         PRIMARY KEY (id),
         KEY idx_history_solution (solution_id),
+        KEY idx_history_released (solution_id, released_at),
         CONSTRAINT fk_history_solution FOREIGN KEY (solution_id) REFERENCES solutions (id)
           ON DELETE CASCADE ON UPDATE CASCADE,
         CONSTRAINT fk_history_installer FOREIGN KEY (installer_id) REFERENCES installers (id)
@@ -206,197 +237,75 @@ async function ensureSchemaAndSeed(): Promise<void> {
     `);
   }
 
-  // Seed initial categories & solutions only if categories table is empty
+  // Seed demonstrative local / initial catalog data when categories table is empty
   const existingCats = await query<{ total: number }>('SELECT COUNT(*) AS total FROM categories');
-  const count = Number(existingCats[0]?.total ?? 0);
-  if (count === 0) {
-    await execute(
-      'INSERT INTO categories (name, slug, description, display_order) VALUES (?, ?, ?, ?)',
-      ['Automações', 'automacoes', 'Robôs operacionais e automações de conferência, consulta e relatórios.', 1]
-    );
-    await execute(
-      'INSERT INTO categories (name, slug, description, display_order) VALUES (?, ?, ?, ?)',
-      ['Sistemas', 'sistemas', 'Plataformas online para controle operacional e gestão corporativa.', 2]
-    );
-    await execute(
-      'INSERT INTO categories (name, slug, description, display_order) VALUES (?, ?, ?, ?)',
-      ['Utilitários', 'utilitarios', 'Ferramentas auxiliares de produtividade e integração técnica.', 3]
-    );
+  if (Number(existingCats[0]?.total ?? 0) === 0) {
+    const categoryIdBySlug = new Map<string, number>();
 
-    const catRows = await query<{ id: number; slug: string }>('SELECT id, slug FROM categories');
-    const catMap = new Map(catRows.map((c) => [c.slug, Number(c.id)]));
-    const autoCatId = catMap.get('automacoes') ?? 1;
-    const sysCatId = catMap.get('sistemas') ?? 2;
+    for (const cat of DEMO_CATEGORIES) {
+      const insertedCat = await execute(
+        'INSERT INTO categories (name, slug, description, display_order) VALUES (?, ?, ?, ?)',
+        [cat.name, cat.slug, cat.description, cat.display_order]
+      );
+      categoryIdBySlug.set(cat.slug, insertedCat.insertId);
+    }
 
-    const r1 = await execute(
-      `INSERT INTO solutions (category_id, name, slug, icon, description, long_description, publication_type, status, version, access_url, is_published, featured, display_order)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [
-        autoCatId,
-        'ROBOLOEC',
-        'roboloec',
-        'FileCheck2',
-        'Automação de conferência de LOEC e geração de relatórios.',
-        'Aplicativo Windows dedicado à validação automatizada de listas de objetos entregues em campo (LOEC), cruzamento de inconsistências e exportação estruturada de relatórios operacionais.',
-        'windows',
-        'active',
-        '1.4.2',
-        '',
-        1,
-        1,
-        1,
-      ]
-    );
+    for (const sol of DEMO_SOLUTIONS) {
+      const catId = categoryIdBySlug.get(sol.categorySlug) ?? 1;
+      const insertedSol = await execute(
+        `INSERT INTO solutions
+          (category_id, name, slug, icon, description, long_description, publication_type, status, version, access_url, is_published, featured, display_order)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          catId,
+          sol.name,
+          sol.slug,
+          sol.icon,
+          sol.description,
+          sol.long_description,
+          sol.publication_type,
+          sol.status,
+          sol.version,
+          sol.access_url,
+          sol.is_published,
+          sol.featured,
+          sol.display_order,
+        ]
+      );
 
-    const r2 = await execute(
-      `INSERT INTO solutions (category_id, name, slug, icon, description, long_description, publication_type, status, version, access_url, is_published, featured, display_order)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [
-        autoCatId,
-        'ROBOFROTA',
-        'robofrota',
-        'Truck',
-        'Automação de consultas e acompanhamento de veículos da frota.',
-        'Automação desktop para monitoramento contínuo de movimentações, vencimentos, status de disponibilidade e histórico operacional da frota.',
-        'windows',
-        'active',
-        '2.1.0',
-        '',
-        1,
-        1,
-        2,
-      ]
-    );
+      let installerId: number | null = null;
+      if (sol.installer) {
+        const insertedInst = await execute(
+          `INSERT INTO installers
+            (solution_id, file_name, version, file_size, release_date, public_url, changelog, is_latest)
+           VALUES (?, ?, ?, ?, ?, ?, ?, 1)`,
+          [
+            insertedSol.insertId,
+            sol.installer.file_name,
+            sol.installer.version,
+            sol.installer.file_size,
+            sol.installer.release_date,
+            sol.installer.public_url,
+            sol.installer.changelog,
+          ]
+        );
+        installerId = insertedInst.insertId;
+      }
 
-    const r3 = await execute(
-      `INSERT INTO solutions (category_id, name, slug, icon, description, long_description, publication_type, status, version, access_url, is_published, featured, display_order)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [
-        autoCatId,
-        'ROBOSGPD',
-        'robosgpd',
-        'Activity',
-        'Automação de consultas operacionais e acompanhamento das atividades.',
-        'Solução automatizada para extração, conferência e acompanhamento de indicadores operacionais no SGPD com geração rápida de demonstrativos.',
-        'windows',
-        'active',
-        '1.8.5',
-        '',
-        1,
-        0,
-        3,
-      ]
-    );
-
-    const r4 = await execute(
-      `INSERT INTO solutions (category_id, name, slug, icon, description, long_description, publication_type, status, version, access_url, is_published, featured, display_order)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [
-        sysCatId,
-        'CONTROLE DE OBJETOS RECONDICIONADOS',
-        'controle-de-objetos-recondicionados',
-        'PackageCheck',
-        'Sistema para registro e acompanhamento de objetos recondicionados.',
-        'Sistema web para rastreamento ponta a ponta de objetos recondicionados, com registro de entrada, triagem técnica, auditoria e histórico completo de movimentação.',
-        'online',
-        'active',
-        '1.2.0',
-        '',
-        1,
-        1,
-        4,
-      ]
-    );
-
-    const r5 = await execute(
-      `INSERT INTO solutions (category_id, name, slug, icon, description, long_description, publication_type, status, version, access_url, is_published, featured, display_order)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [
-        sysCatId,
-        'CONTROLE DE REFUGO',
-        'controle-de-refugo',
-        'ClipboardList',
-        'Sistema de gerenciamento e controle de lançamentos de refugo.',
-        'Plataforma web corporativa para registro padronizado de ocorrências de refugo, classificação de motivos, conferência de lotes e relatórios gerenciais.',
-        'online',
-        'deploying',
-        '0.9.4',
-        '',
-        1,
-        0,
-        5,
-      ]
-    );
-
-    const i1 = await execute(
-      `INSERT INTO installers (solution_id, file_name, version, file_size, release_date, public_url, changelog, is_latest)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-      [
-        r1.insertId,
-        'ROBOLOEC_Setup_1.4.2.exe',
-        '1.4.2',
-        '42.8 MB',
-        '2026-11-18',
-        '',
-        'Otimização no processamento em lote de arquivos LOEC e melhoria na formatação dos relatórios exportados.',
-        1,
-      ]
-    );
-
-    const i2 = await execute(
-      `INSERT INTO installers (solution_id, file_name, version, file_size, release_date, public_url, changelog, is_latest)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-      [
-        r2.insertId,
-        'ROBOFROTA_Setup_2.1.0.exe',
-        '2.1.0',
-        '38.4 MB',
-        '2026-11-24',
-        '',
-        'Nova rotina de verificação automática de pendências veiculares e redução no tempo de resposta das consultas.',
-        1,
-      ]
-    );
-
-    const i3 = await execute(
-      `INSERT INTO installers (solution_id, file_name, version, file_size, release_date, public_url, changelog, is_latest)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-      [
-        r3.insertId,
-        'ROBOSGPD_Setup_1.8.5.exe',
-        '1.8.5',
-        '35.1 MB',
-        '2026-11-29',
-        '',
-        'Ajuste nos filtros de acompanhamento de atividades diárias e estabilidade aprimorada em conexões lentas.',
-        1,
-      ]
-    );
-
-    await execute(
-      `INSERT INTO version_history (solution_id, installer_id, version, release_notes, released_at) VALUES (?, ?, ?, ?, ?)`,
-      [r1.insertId, i1.insertId, '1.4.2', 'Otimização no processamento em lote de arquivos LOEC e melhoria na formatação dos relatórios exportados.', '2026-11-18 10:00:00']
-    );
-    await execute(
-      `INSERT INTO version_history (solution_id, installer_id, version, release_notes, released_at) VALUES (?, ?, ?, ?, ?)`,
-      [r1.insertId, null, '1.4.0', 'Inclusão de resumo consolidado por unidade e validação preventiva de duplicidades.', '2026-10-10 14:30:00']
-    );
-    await execute(
-      `INSERT INTO version_history (solution_id, installer_id, version, release_notes, released_at) VALUES (?, ?, ?, ?, ?)`,
-      [r2.insertId, i2.insertId, '2.1.0', 'Nova rotina de verificação automática de pendências veiculares e redução no tempo de resposta das consultas.', '2026-11-24 09:15:00']
-    );
-    await execute(
-      `INSERT INTO version_history (solution_id, installer_id, version, release_notes, released_at) VALUES (?, ?, ?, ?, ?)`,
-      [r3.insertId, i3.insertId, '1.8.5', 'Ajuste nos filtros de acompanhamento de atividades diárias e estabilidade aprimorada em conexões lentas.', '2026-11-29 16:40:00']
-    );
-    await execute(
-      `INSERT INTO version_history (solution_id, installer_id, version, release_notes, released_at) VALUES (?, ?, ?, ?, ?)`,
-      [r4.insertId, null, '1.2.0', 'Painel consolidado de status de recondicionamento e exportação de histórico auditável.', '2026-11-20 11:00:00']
-    );
-    await execute(
-      `INSERT INTO version_history (solution_id, installer_id, version, release_notes, released_at) VALUES (?, ?, ?, ?, ?)`,
-      [r5.insertId, null, '0.9.4', 'Estrutura inicial de lançamentos de refugo e módulo de validação em fase final de implantação.', '2026-12-01 08:30:00']
-    );
+      for (const entry of sol.history) {
+        await execute(
+          `INSERT INTO version_history (solution_id, installer_id, version, release_notes, released_at)
+           VALUES (?, ?, ?, ?, ?)`,
+          [
+            insertedSol.insertId,
+            entry.linkedToInstaller ? installerId : null,
+            entry.version,
+            entry.release_notes,
+            entry.released_at,
+          ]
+        );
+      }
+    }
   }
 }
 
@@ -405,8 +314,9 @@ export async function initDatabase(): Promise<void> {
   if (initPromise) return initPromise;
 
   initPromise = (async () => {
-    if (hasMysqlConfig()) {
+    if (shouldUseMysql()) {
       activeEngine = 'mysql';
+      activeMode = 'production-mysql';
       mysqlPool = mysql.createPool({
         host: process.env.DB_HOST,
         port: Number(process.env.DB_PORT || 3306),
@@ -417,15 +327,18 @@ export async function initDatabase(): Promise<void> {
         connectionLimit: 10,
         queueLimit: 0,
         charset: 'utf8mb4',
+        dateStrings: true,
+        enableKeepAlive: true,
+        keepAliveInitialDelay: 10000,
       });
       const conn = await mysqlPool.getConnection();
       conn.release();
     } else {
       activeEngine = 'sqlite';
-      sqliteDb = initSqliteDatabase();
+      activeMode = 'local-demo';
+      sqliteDb = await initSqliteDatabase();
     }
 
-    // Mark driver ready so ensureSchemaAndSeed queries do not re-enter initDatabase
     initialized = true;
     try {
       await ensureSchemaAndSeed();
@@ -519,4 +432,16 @@ export async function execute(
   }
 
   throw new Error('Banco de dados não inicializado.');
+}
+
+export async function closeDatabase(): Promise<void> {
+  if (mysqlPool) {
+    await mysqlPool.end();
+    mysqlPool = null;
+  }
+  if (sqliteDb) {
+    sqliteDb.close();
+    sqliteDb = null;
+  }
+  initialized = false;
 }

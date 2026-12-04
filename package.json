@@ -9,6 +9,8 @@
     "start": "node server.ts",
     "start:tsx": "tsx server.ts",
     "preview": "vite preview",
+    "db:migrate:check": "node scripts/migrate-sqlite-to-mysql.ts --dry-run",
+    "db:migrate:mysql": "node scripts/migrate-sqlite-to-mysql.ts",
     "clean": "rm -rf dist .data",
     "lint": "tsc --noEmit"
   },

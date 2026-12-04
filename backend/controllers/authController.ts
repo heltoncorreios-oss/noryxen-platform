@@ -127,6 +127,9 @@ export async function loginAdmin(req: Request, res: Response): Promise<void> {
             role: 'admin',
             active: 1,
           };
+        } else if (Number(adminRow.active) !== 1) {
+          res.status(401).json({ error: 'Conta administrativa inativa.' });
+          return;
         }
 
         const adminPayload = {

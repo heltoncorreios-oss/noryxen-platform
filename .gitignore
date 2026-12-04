@@ -4,6 +4,9 @@ dist/
 coverage/
 .data/
 public/downloads/*.exe
+public/downloads/*.msi
+public/downloads/*.zip
+*.local.sql
 .DS_Store
 *.log
 .env*

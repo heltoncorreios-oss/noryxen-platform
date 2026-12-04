@@ -1,7 +1,7 @@
 import type { Response } from 'express';
 import { execute, queryOne } from '../config/db.ts';
 import type { AuthenticatedRequest } from '../middleware/auth.ts';
-import { sanitizeText, validateSafeUrl } from '../utils/security.ts';
+import { normalizeReleaseDate, sanitizeText, validateSafeUrl } from '../utils/security.ts';
 
 export async function createInstallerRelease(
   req: AuthenticatedRequest,
@@ -26,8 +26,7 @@ export async function createInstallerRelease(
     const fileName = sanitizeText(req.body?.file_name, 255);
     const version = sanitizeText(req.body?.version, 40);
     const fileSize = sanitizeText(req.body?.file_size, 40);
-    const releaseDate =
-      sanitizeText(req.body?.release_date, 20) || new Date().toISOString().slice(0, 10);
+    const dateCheck = normalizeReleaseDate(req.body?.release_date);
     const changelog = sanitizeText(req.body?.changelog, 2500);
     const checksum = sanitizeText(req.body?.checksum_sha256, 128);
     const markAsLatest = req.body?.is_latest !== false;
@@ -38,6 +37,12 @@ export async function createInstallerRelease(
       });
       return;
     }
+
+    if (!dateCheck.valid) {
+      res.status(400).json({ error: dateCheck.error });
+      return;
+    }
+    const releaseDate = dateCheck.value;
 
     const urlCheck = validateSafeUrl(req.body?.public_url);
     if (!urlCheck.valid) {
@@ -120,8 +125,7 @@ export async function updateInstaller(
     const fileName = sanitizeText(req.body?.file_name, 255);
     const version = sanitizeText(req.body?.version, 40);
     const fileSize = sanitizeText(req.body?.file_size, 40);
-    const releaseDate =
-      sanitizeText(req.body?.release_date, 20) || new Date().toISOString().slice(0, 10);
+    const dateCheck = normalizeReleaseDate(req.body?.release_date);
     const changelog = sanitizeText(req.body?.changelog, 2500);
     const checksum = sanitizeText(req.body?.checksum_sha256, 128);
     const isLatest = req.body?.is_latest !== false;
@@ -130,6 +134,12 @@ export async function updateInstaller(
       res.status(400).json({ error: 'Nome do arquivo, versão e tamanho são obrigatórios.' });
       return;
     }
+
+    if (!dateCheck.valid) {
+      res.status(400).json({ error: dateCheck.error });
+      return;
+    }
+    const releaseDate = dateCheck.value;
 
     const urlCheck = validateSafeUrl(req.body?.public_url);
     if (!urlCheck.valid) {

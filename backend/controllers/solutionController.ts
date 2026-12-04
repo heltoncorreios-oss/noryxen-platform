@@ -5,6 +5,7 @@ import {
   ALLOWED_PUBLICATION_TYPES,
   ALLOWED_SOLUTION_STATUSES,
   isValidIcon,
+  normalizeReleaseDate,
   sanitizeText,
   slugify,
   validateSafeUrl,
@@ -289,6 +290,36 @@ export async function createSolution(req: AuthenticatedRequest, res: Response): 
       return;
     }
 
+    let installerPayload: {
+      fileName: string;
+      fileSize: string;
+      releaseDate: string;
+      publicUrl: string;
+      changelog: string;
+      checksum: string;
+    } | null = null;
+
+    if (publicationType === 'windows' && req.body?.installer?.file_name) {
+      const instUrlCheck = validateSafeUrl(req.body.installer.public_url);
+      if (!instUrlCheck.valid) {
+        res.status(400).json({ error: instUrlCheck.error });
+        return;
+      }
+      const dateCheck = normalizeReleaseDate(req.body.installer.release_date);
+      if (!dateCheck.valid) {
+        res.status(400).json({ error: dateCheck.error });
+        return;
+      }
+      installerPayload = {
+        fileName: sanitizeText(req.body.installer.file_name, 255),
+        fileSize: sanitizeText(req.body.installer.file_size, 40) || 'N/D',
+        releaseDate: dateCheck.value,
+        publicUrl: instUrlCheck.value,
+        changelog: sanitizeText(req.body.installer.changelog, 2000),
+        checksum: sanitizeText(req.body.installer.checksum_sha256, 128),
+      };
+    }
+
     const catExists = await queryOne<{ id: number }>(
       'SELECT id FROM categories WHERE id = ? LIMIT 1',
       [categoryId]
@@ -332,34 +363,20 @@ export async function createSolution(req: AuthenticatedRequest, res: Response): 
     const newSolutionId = insertResult.insertId;
     let newInstallerId: number | null = null;
 
-    // Optional initial installer payload when creating a Windows app
-    if (publicationType === 'windows' && req.body?.installer?.file_name) {
-      const fileName = sanitizeText(req.body.installer.file_name, 255);
-      const fileSize = sanitizeText(req.body.installer.file_size, 40) || 'N/D';
-      const releaseDate =
-        sanitizeText(req.body.installer.release_date, 20) ||
-        new Date().toISOString().slice(0, 10);
-      const instUrlCheck = validateSafeUrl(req.body.installer.public_url);
-      if (!instUrlCheck.valid) {
-        res.status(400).json({ error: instUrlCheck.error });
-        return;
-      }
-      const changelog = sanitizeText(req.body.installer.changelog, 2000);
-      const checksum = sanitizeText(req.body.installer.checksum_sha256, 128);
-
+    if (installerPayload) {
       const instRes = await execute(
         `INSERT INTO installers
           (solution_id, file_name, version, file_size, release_date, public_url, changelog, checksum_sha256, is_latest)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)`,
         [
           newSolutionId,
-          fileName,
+          installerPayload.fileName,
           version,
-          fileSize,
-          releaseDate,
-          instUrlCheck.value,
-          changelog || null,
-          checksum || null,
+          installerPayload.fileSize,
+          installerPayload.releaseDate,
+          installerPayload.publicUrl,
+          installerPayload.changelog || null,
+          installerPayload.checksum || null,
         ]
       );
       newInstallerId = instRes.insertId;

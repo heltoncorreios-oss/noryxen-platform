@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { X } from 'lucide-react';
 import type {
   Category,
@@ -51,6 +51,16 @@ export function SolutionFormModal({
 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !saving) {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose, saving]);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -204,7 +214,7 @@ export function SolutionFormModal({
           {/* Icon selector */}
           <div>
             <label className="block text-xs font-medium text-slate-300">Ícone da solução</label>
-            <div className="mt-2 grid grid-cols-8 gap-2">
+            <div className="mt-2 grid grid-cols-4 sm:grid-cols-8 gap-2">
               {ICON_OPTIONS.map((iconName) => (
                 <button
                   key={iconName}
@@ -325,7 +335,7 @@ export function SolutionFormModal({
             </div>
           )}
 
-          <div className="flex items-center justify-between border-t border-white/[0.08] pt-5">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-t border-white/[0.08] pt-5">
             <label className="inline-flex items-center gap-2.5 text-sm text-slate-200 cursor-pointer">
               <input
                 type="checkbox"

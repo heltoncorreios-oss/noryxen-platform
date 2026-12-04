@@ -58,6 +58,10 @@ export async function fetchPublicSolutions(params?: {
   return request(`/api/solutions${qs ? `?${qs}` : ''}`);
 }
 
+export async function fetchPublicSolutionBySlug(slug: string): Promise<{ solution: Solution }> {
+  return request(`/api/solutions/${encodeURIComponent(slug)}`);
+}
+
 export async function fetchPublicCategories(): Promise<{ categories: Category[] }> {
   return request('/api/categories');
 }
