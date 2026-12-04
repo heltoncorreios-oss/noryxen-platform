@@ -83,7 +83,7 @@ APP_URL=https://noryxen.store
 ALLOWED_ORIGIN=https://noryxen.store,https://www.noryxen.store
 
 DB_MODE=mysql
-DB_HOST=localhost
+DB_HOST=127.0.0.1
 DB_PORT=3306
 DB_USER=u123456789_noryxen_user
 DB_PASSWORD=SUA_SENHA_MYSQL_SEGURA
@@ -94,7 +94,10 @@ ADMIN_BOOTSTRAP_EMAIL=
 ADMIN_BOOTSTRAP_PASSWORD=
 ```
 
-> **Dica de produção:** Para manter sessões administrativas válidas mesmo após reinicializações do processo Node.js na Hostinger, você também pode definir uma chave longa aleatória em `SESSION_SECRET` no painel de variáveis de ambiente da Hostinger (mínimo 32 caracteres). Caso não seja informada, o backend gera automaticamente uma chave segura em memória a cada inicialização.
+> **Importante sobre `DB_HOST` na Hostinger (Node.js 22.x):**
+> - **Na própria Hostinger:** utilize `DB_HOST=127.0.0.1` (IPv4 local). Usar `localhost` pode resolver para IPv6 `::1`, e usar o hostname externo (`srvXXX.hstgr.io`) pode conectar via IPv6 público do nó (ex.: `2a02:4780:...`), gerando `Access denied for user ...@'2a02:4780:...'`.
+> - **Caso a aplicação e o banco estejam em nós distintos (ou `127.0.0.1` retorne `ECONNREFUSED`):** mantenha o hostname `srvXXX.hstgr.io` e adicione o endereço IPv6/IPv4 exibido no erro (ou `%`) em **hPanel → Bancos de Dados → MySQL Remoto** para o banco correspondente.
+> - **Dica de produção:** Para manter sessões administrativas válidas mesmo após reinicializações do processo Node.js na Hostinger, você também pode definir uma chave longa aleatória em `SESSION_SECRET` no painel de variáveis de ambiente da Hostinger (mínimo 32 caracteres). Caso não seja informada, o backend gera automaticamente uma chave segura em memória a cada inicialização.
 
 ---
 

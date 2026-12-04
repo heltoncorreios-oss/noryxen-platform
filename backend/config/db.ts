@@ -318,22 +318,41 @@ export async function initDatabase(): Promise<void> {
     if (shouldUseMysql()) {
       activeEngine = 'mysql';
       activeMode = 'production-mysql';
+
+      const dbHost = process.env.DB_HOST!.trim();
+      const dbPort = Number(process.env.DB_PORT?.trim() || 3306);
+      const dbUser = process.env.DB_USER!.trim();
+      const dbPassword = process.env.DB_PASSWORD ?? '';
+      const dbName = process.env.DB_NAME!.trim();
+
       mysqlPool = mysql.createPool({
-        host: process.env.DB_HOST,
-        port: Number(process.env.DB_PORT || 3306),
-        user: process.env.DB_USER,
-        password: process.env.DB_PASSWORD || '',
-        database: process.env.DB_NAME,
+        host: dbHost,
+        port: Number.isFinite(dbPort) && dbPort > 0 ? dbPort : 3306,
+        user: dbUser,
+        password: dbPassword,
+        database: dbName,
         waitForConnections: true,
         connectionLimit: 10,
         queueLimit: 0,
+        connectTimeout: 10000,
         charset: 'utf8mb4',
         dateStrings: true,
         enableKeepAlive: true,
         keepAliveInitialDelay: 10000,
       });
-      const conn = await mysqlPool.getConnection();
-      conn.release();
+
+      try {
+        const conn = await mysqlPool.getConnection();
+        conn.release();
+      } catch (err) {
+        console.error(
+          `[NORYXEN DB] Falha na conexão MySQL (host=${dbHost}, port=${dbPort}, user=${dbUser}, database=${dbName}):`,
+          err instanceof Error ? err.message : err
+        );
+        await mysqlPool.end().catch(() => {});
+        mysqlPool = null;
+        throw err;
+      }
     } else {
       activeEngine = 'sqlite';
       activeMode = 'local-demo';
