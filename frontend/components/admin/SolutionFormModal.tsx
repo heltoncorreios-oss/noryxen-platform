@@ -1,0 +1,360 @@
+import { useState, type FormEvent } from 'react';
+import { X } from 'lucide-react';
+import type {
+  Category,
+  PublicationType,
+  Solution,
+  SolutionStatus,
+} from '../../types/index';
+import { ICON_OPTIONS, IconRenderer } from '../common/IconRenderer';
+
+interface SolutionFormModalProps {
+  solution: Solution | null;
+  categories: Category[];
+  onClose: () => void;
+  onSave: (payload: Record<string, unknown>, existingId?: number) => Promise<void>;
+}
+
+export function SolutionFormModal({
+  solution,
+  categories,
+  onClose,
+  onSave,
+}: SolutionFormModalProps) {
+  const isEditing = Boolean(solution);
+
+  const [name, setName] = useState(solution?.name ?? '');
+  const [categoryId, setCategoryId] = useState<number>(
+    solution?.category_id ?? categories[0]?.id ?? 1
+  );
+  const [publicationType, setPublicationType] = useState<PublicationType>(
+    solution?.publication_type ?? 'online'
+  );
+  const [status, setStatus] = useState<SolutionStatus>(solution?.status ?? 'active');
+  const [version, setVersion] = useState(solution?.version ?? '1.0.0');
+  const [icon, setIcon] = useState(solution?.icon ?? 'Cpu');
+  const [description, setDescription] = useState(solution?.description ?? '');
+  const [longDescription, setLongDescription] = useState(solution?.long_description ?? '');
+  const [accessUrl, setAccessUrl] = useState(solution?.access_url ?? '');
+  const [isPublished, setIsPublished] = useState(solution?.is_published ?? true);
+  const [displayOrder, setDisplayOrder] = useState(String(solution?.display_order ?? 10));
+  const [releaseNotes, setReleaseNotes] = useState('');
+
+  // Optional initial installer fields when creating a new Windows app
+  const [instFileName, setInstFileName] = useState('');
+  const [instFileSize, setInstFileSize] = useState('');
+  const [instReleaseDate, setInstReleaseDate] = useState(
+    new Date().toISOString().slice(0, 10)
+  );
+  const [instPublicUrl, setInstPublicUrl] = useState('');
+  const [instChangelog, setInstChangelog] = useState('');
+
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setSaving(true);
+
+    try {
+      const payload: Record<string, unknown> = {
+        name,
+        category_id: Number(categoryId),
+        publication_type: publicationType,
+        status,
+        version,
+        icon,
+        description,
+        long_description: longDescription,
+        access_url: publicationType === 'online' ? accessUrl : '',
+        is_published: isPublished,
+        display_order: Number(displayOrder) || 0,
+        release_notes: releaseNotes,
+      };
+
+      if (!isEditing && publicationType === 'windows' && instFileName.trim()) {
+        payload.installer = {
+          file_name: instFileName.trim(),
+          file_size: instFileSize.trim() || 'N/D',
+          release_date: instReleaseDate,
+          public_url: instPublicUrl.trim(),
+          changelog: instChangelog.trim(),
+        };
+      }
+
+      await onSave(payload, solution?.id);
+      onClose();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Erro ao salvar solução.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="solution-form-title"
+    >
+      <div className="max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-white/12 bg-[#111C2E] p-6 sm:p-8 text-slate-100 shadow-2xl">
+        <div className="flex items-center justify-between border-b border-white/[0.08] pb-4">
+          <h2 id="solution-form-title" className="font-display text-xl font-bold">
+            {isEditing ? `Editar Solução: ${solution?.name}` : 'Cadastrar Nova Solução'}
+          </h2>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Fechar formulário"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-white/10 text-slate-400 hover:text-white cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        {error && (
+          <div className="mt-4 rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-xs font-medium text-red-200">
+            {error}
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} className="mt-6 space-y-5">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="sm:col-span-2">
+              <label className="block text-xs font-medium text-slate-300">Nome da solução *</label>
+              <input
+                type="text"
+                required
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Ex.: ROBOLOEC"
+                className="mt-1.5 w-full rounded-xl border border-white/12 bg-[#0B1220] px-3.5 py-2.5 text-sm text-slate-100 focus:border-[#2563EB] focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-slate-300">Categoria *</label>
+              <select
+                value={categoryId}
+                onChange={(e) => setCategoryId(Number(e.target.value))}
+                className="mt-1.5 w-full rounded-xl border border-white/12 bg-[#0B1220] px-3.5 py-2.5 text-sm text-slate-100 focus:border-[#2563EB] focus:outline-none"
+              >
+                {categories.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-slate-300">
+                Tipo de publicação *
+              </label>
+              <select
+                value={publicationType}
+                onChange={(e) => setPublicationType(e.target.value as PublicationType)}
+                className="mt-1.5 w-full rounded-xl border border-white/12 bg-[#0B1220] px-3.5 py-2.5 text-sm text-slate-100 focus:border-[#2563EB] focus:outline-none"
+              >
+                <option value="online">Aplicação online (URL)</option>
+                <option value="windows">Aplicativo Windows (Instalador EXE)</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-slate-300">Status *</label>
+              <select
+                value={status}
+                onChange={(e) => setStatus(e.target.value as SolutionStatus)}
+                className="mt-1.5 w-full rounded-xl border border-white/12 bg-[#0B1220] px-3.5 py-2.5 text-sm text-slate-100 focus:border-[#2563EB] focus:outline-none"
+              >
+                <option value="active">Ativo</option>
+                <option value="deploying">Em implantação</option>
+                <option value="maintenance">Em manutenção</option>
+                <option value="draft">Rascunho</option>
+              </select>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-medium text-slate-300">Versão *</label>
+                <input
+                  type="text"
+                  required
+                  value={version}
+                  onChange={(e) => setVersion(e.target.value)}
+                  placeholder="1.0.0"
+                  className="mt-1.5 w-full rounded-xl border border-white/12 bg-[#0B1220] px-3.5 py-2.5 font-mono text-sm text-slate-100 focus:border-[#2563EB] focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-300">Ordem</label>
+                <input
+                  type="number"
+                  value={displayOrder}
+                  onChange={(e) => setDisplayOrder(e.target.value)}
+                  className="mt-1.5 w-full rounded-xl border border-white/12 bg-[#0B1220] px-3.5 py-2.5 font-mono text-sm text-slate-100 focus:border-[#2563EB] focus:outline-none"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Icon selector */}
+          <div>
+            <label className="block text-xs font-medium text-slate-300">Ícone da solução</label>
+            <div className="mt-2 grid grid-cols-8 gap-2">
+              {ICON_OPTIONS.map((iconName) => (
+                <button
+                  key={iconName}
+                  type="button"
+                  onClick={() => setIcon(iconName)}
+                  title={iconName}
+                  className={`flex h-10 items-center justify-center rounded-xl border transition-colors cursor-pointer ${
+                    icon === iconName
+                      ? 'border-[#2563EB] bg-[#2563EB]/20 text-white'
+                      : 'border-white/10 bg-[#0B1220] text-slate-400 hover:text-white'
+                  }`}
+                >
+                  <IconRenderer name={iconName} className="w-4 h-4" />
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-slate-300">
+              Descrição resumida (exibida no card) *
+            </label>
+            <input
+              type="text"
+              required
+              maxLength={320}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Descrição objetiva do propósito da solução"
+              className="mt-1.5 w-full rounded-xl border border-white/12 bg-[#0B1220] px-3.5 py-2.5 text-sm text-slate-100 focus:border-[#2563EB] focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-slate-300">
+              Descrição detalhada (exibida na janela de detalhes)
+            </label>
+            <textarea
+              rows={3}
+              value={longDescription}
+              onChange={(e) => setLongDescription(e.target.value)}
+              placeholder="Detalhamento técnico, escopo operacional e recursos entregues."
+              className="mt-1.5 w-full rounded-xl border border-white/12 bg-[#0B1220] px-3.5 py-2.5 text-sm text-slate-100 focus:border-[#2563EB] focus:outline-none"
+            />
+          </div>
+
+          {publicationType === 'online' && (
+            <div>
+              <label className="block text-xs font-medium text-slate-300">
+                URL de acesso ao sistema online
+              </label>
+              <input
+                type="url"
+                value={accessUrl}
+                onChange={(e) => setAccessUrl(e.target.value)}
+                placeholder="https://sistema.noryxen.store"
+                className="mt-1.5 w-full rounded-xl border border-white/12 bg-[#0B1220] px-3.5 py-2.5 font-mono text-sm text-slate-100 placeholder:text-slate-500 focus:border-[#2563EB] focus:outline-none"
+              />
+            </div>
+          )}
+
+          {!isEditing && publicationType === 'windows' && (
+            <div className="rounded-xl border border-white/10 bg-[#17243A] p-4 space-y-3">
+              <p className="text-xs font-semibold text-slate-200">
+                Metadados iniciais do instalador Windows (opcional — pode ser gerenciado depois)
+              </p>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <input
+                  type="text"
+                  value={instFileName}
+                  onChange={(e) => setInstFileName(e.target.value)}
+                  placeholder="Arquivo (ex.: App_Setup.exe)"
+                  className="rounded-lg border border-white/12 bg-[#0B1220] px-3 py-2 font-mono text-xs text-slate-100 focus:border-[#2563EB] focus:outline-none"
+                />
+                <input
+                  type="text"
+                  value={instFileSize}
+                  onChange={(e) => setInstFileSize(e.target.value)}
+                  placeholder="Tamanho (ex.: 42.5 MB)"
+                  className="rounded-lg border border-white/12 bg-[#0B1220] px-3 py-2 text-xs text-slate-100 focus:border-[#2563EB] focus:outline-none"
+                />
+                <input
+                  type="date"
+                  value={instReleaseDate}
+                  onChange={(e) => setInstReleaseDate(e.target.value)}
+                  className="rounded-lg border border-white/12 bg-[#0B1220] px-3 py-2 text-xs text-slate-100 focus:border-[#2563EB] focus:outline-none"
+                />
+              </div>
+              <input
+                type="text"
+                value={instPublicUrl}
+                onChange={(e) => setInstPublicUrl(e.target.value)}
+                placeholder="URL pública na Hostinger (ex.: /downloads/App_Setup.exe ou https://noryxen.store/downloads/...)"
+                className="w-full rounded-lg border border-white/12 bg-[#0B1220] px-3 py-2 font-mono text-xs text-slate-100 focus:border-[#2563EB] focus:outline-none"
+              />
+              <input
+                type="text"
+                value={instChangelog}
+                onChange={(e) => setInstChangelog(e.target.value)}
+                placeholder="Notas da versão inicial"
+                className="w-full rounded-lg border border-white/12 bg-[#0B1220] px-3 py-2 text-xs text-slate-100 focus:border-[#2563EB] focus:outline-none"
+              />
+            </div>
+          )}
+
+          {isEditing && (
+            <div>
+              <label className="block text-xs font-medium text-slate-300">
+                Nota de atualização no histórico de versões (opcional)
+              </label>
+              <input
+                type="text"
+                value={releaseNotes}
+                onChange={(e) => setReleaseNotes(e.target.value)}
+                placeholder="Preencha caso deseje registrar esta alteração no histórico de versões"
+                className="mt-1.5 w-full rounded-xl border border-white/12 bg-[#0B1220] px-3.5 py-2.5 text-sm text-slate-100 focus:border-[#2563EB] focus:outline-none"
+              />
+            </div>
+          )}
+
+          <div className="flex items-center justify-between border-t border-white/[0.08] pt-5">
+            <label className="inline-flex items-center gap-2.5 text-sm text-slate-200 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={isPublished}
+                onChange={(e) => setIsPublished(e.target.checked)}
+                className="h-4 w-4 rounded border-white/20 bg-[#0B1220] accent-[#2563EB]"
+              />
+              <span>Publicada no portal público</span>
+            </label>
+
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={onClose}
+                className="rounded-xl border border-white/12 px-4 py-2.5 text-xs font-semibold text-slate-300 hover:text-white cursor-pointer"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                disabled={saving}
+                className="rounded-xl bg-[#2563EB] px-5 py-2.5 text-xs font-semibold text-white hover:bg-blue-500 disabled:opacity-60 cursor-pointer"
+              >
+                {saving ? 'Salvando...' : isEditing ? 'Salvar alterações' : 'Cadastrar solução'}
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,96 @@
+export function slugify(input: string): string {
+  return input
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 140);
+}
+
+export function sanitizeText(value: unknown, maxLength = 300): string {
+  if (typeof value !== 'string') return '';
+  return value.trim().slice(0, maxLength);
+}
+
+/**
+ * Validates URLs for solution access or installer download.
+ * Accepts empty string, safe relative `/downloads/...` paths, or `http:`/`https:` URLs.
+ * Explicitly blocks `javascript:`, `data:`, `vbscript:`, and path traversal.
+ */
+export function validateSafeUrl(raw: unknown): { valid: boolean; value: string; error?: string } {
+  if (raw === null || raw === undefined) {
+    return { valid: true, value: '' };
+  }
+  if (typeof raw !== 'string') {
+    return { valid: false, value: '', error: 'URL inválida.' };
+  }
+
+  const trimmed = raw.trim();
+  if (!trimmed) {
+    return { valid: true, value: '' };
+  }
+
+  if (trimmed.length > 500) {
+    return { valid: false, value: '', error: 'URL excede o limite de 500 caracteres.' };
+  }
+
+  if (trimmed.startsWith('/downloads/')) {
+    if (trimmed.includes('..') || trimmed.includes('\\')) {
+      return { valid: false, value: '', error: 'Caminho de download inválido.' };
+    }
+    return { valid: true, value: trimmed };
+  }
+
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      return {
+        valid: false,
+        value: '',
+        error: 'Apenas URLs http://, https:// ou /downloads/ são permitidas.',
+      };
+    }
+    return { valid: true, value: parsed.toString() };
+  } catch {
+    return {
+      valid: false,
+      value: '',
+      error: 'Formato de URL inválido. Utilize https://... ou /downloads/arquivo.exe',
+    };
+  }
+}
+
+export const ALLOWED_PUBLICATION_TYPES = ['online', 'windows'] as const;
+export type PublicationType = (typeof ALLOWED_PUBLICATION_TYPES)[number];
+
+export const ALLOWED_SOLUTION_STATUSES = ['active', 'deploying', 'maintenance', 'draft'] as const;
+export type SolutionStatus = (typeof ALLOWED_SOLUTION_STATUSES)[number];
+
+export const ALLOWED_ICONS = [
+  'FileCheck2',
+  'Truck',
+  'Activity',
+  'PackageCheck',
+  'ClipboardList',
+  'Cpu',
+  'Database',
+  'ShieldCheck',
+  'Workflow',
+  'BarChart3',
+  'Boxes',
+  'Terminal',
+  'Globe',
+  'Layers',
+  'Gauge',
+  'Settings2',
+] as const;
+
+export function isValidIcon(icon: unknown): icon is string {
+  return typeof icon === 'string' && (ALLOWED_ICONS as readonly string[]).includes(icon);
+}
+
+export function isValidEmail(email: string): boolean {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) && email.length <= 190;
+}
