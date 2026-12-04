@@ -3,15 +3,18 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
+  "main": "server.js",
   "scripts": {
     "dev": "tsx server.ts",
-    "build": "vite build",
+    "build": "vite build && npm run build:server",
+    "build:server": "esbuild server.ts --bundle --platform=node --format=esm --packages=external --outfile=dist-server/server.mjs",
     "start": "node server.ts",
+    "start:hostinger": "node server.js",
     "start:tsx": "tsx server.ts",
     "preview": "vite preview",
     "db:migrate:check": "node scripts/migrate-sqlite-to-mysql.ts --dry-run",
     "db:migrate:mysql": "node scripts/migrate-sqlite-to-mysql.ts",
-    "clean": "rm -rf dist .data",
+    "clean": "rm -rf dist dist-server .data",
     "lint": "tsc --noEmit"
   },
   "dependencies": {
@@ -28,14 +31,14 @@
     "vite": "^8.3.0"
   },
   "devDependencies": {
+    "@types/express": "^4.17.21",
     "@types/node": "^22.14.0",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "autoprefixer": "^10.4.21",
-    "esbuild": "^0.25.0",
+    "esbuild": "^0.28.0",
     "tailwindcss": "^4.3.3",
     "tsx": "^4.21.0",
-    "typescript": "^7.0.2",
-    "@types/express": "^4.17.21"
+    "typescript": "^7.0.2"
   }
 }

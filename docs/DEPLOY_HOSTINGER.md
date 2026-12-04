@@ -100,21 +100,25 @@ ADMIN_BOOTSTRAP_PASSWORD=
 
 ## 4. Instalação, Build e Inicialização (Node.js na Hostinger)
 
-No painel **Websites -> Gerenciar -> Avançado -> Aplicativo Node.js** da Hostinger:
+No painel **Websites -> Gerenciar -> Aplicativo Node.js / Implantações -> Editar configurações de compilação** da Hostinger:
 
-1. **Versão do Node.js:** Selecione **Node.js 22.x** (recomendado — executa `server.ts` nativamente com `npm start`).
-   - *Caso o painel ofereça apenas Node.js 20.x*, utilize `npm run start:tsx` como comando de inicialização.
-2. **Instalação de dependências e Build:**
+1. **Versão do Node.js:** Selecione **Node.js 22.x** (ou **20.x** — ambos executam `server.js` via `dist-server/server.mjs` após o build).
+2. **Arquivo de entrada (Entry file):** `server.js` *(também definido em `"main": "server.js"` no `package.json`)*.
+3. **Comando de compilação (Build command):**
    ```bash
-   npm install
    npm run build
    ```
-   - `npm run build` gera o bundle otimizado do frontend em `dist/` e copia os assets necessários (`dist/src/assets/images/...`).
-3. **Comando de inicialização:**
+   - `npm run build` compila o frontend React em `dist/` e gera o servidor Node otimizado em `dist-server/server.mjs`.
+4. **Comando de inicialização (Start command):**
    ```bash
-   npm start
+   npm run start:hostinger
    ```
-4. **Arquivo de entrada (se solicitado pelo hPanel):** `server.ts` (ou script `start`).
+   *(ou `npm start` em Node.js 22+).*
+5. **Instalação de dependências:**
+   ```bash
+   npm install
+   ```
+   *(A versão do `esbuild` já está alinhada com o `vite`, eliminando erros `ERESOLVE` sem precisar de `--legacy-peer-deps`.)*
 
 ### Validação pós-deploy
 Após iniciar a aplicação, verifique:
