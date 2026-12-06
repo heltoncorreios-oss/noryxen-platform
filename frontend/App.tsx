@@ -11,6 +11,7 @@ import type {
   AdminUser,
   Category,
   EcosystemIndicators,
+  PortalTab,
   Solution,
 } from './types/index';
 
@@ -34,8 +35,8 @@ export default function App() {
   const [route, setRoute] = useState<RouteState>(() =>
     parseRoute(window.location.pathname)
   );
-  const [portalCategory, setPortalCategory] = useState<string>('all');
-  const [portalSection, setPortalSection] = useState<string | null>(null);
+  const [portalTab, setPortalTab] = useState<PortalTab>('home');
+  const [portalStatusFilter, setPortalStatusFilter] = useState<'all' | 'deploying'>('all');
 
   // Admin auth token & user kept strictly in React memory (never localStorage)
   const [authToken, setAuthToken] = useState<string | null>(null);
@@ -138,9 +139,13 @@ export default function App() {
         slug={route.slug}
         initialSolution={matchedSolution}
         allSolutions={solutions}
-        onBack={(categorySlug, sectionId) => {
-          setPortalCategory(categorySlug ?? 'all');
-          setPortalSection(sectionId ?? null);
+        onBack={(tab) => {
+          if (tab) {
+            setPortalTab(tab);
+          } else if (portalTab === 'home') {
+            setPortalTab('solutions');
+          }
+          setPortalStatusFilter('all');
           navigateTo({ view: 'public' });
         }}
         onSelectSolution={(sol) => navigateTo({ view: 'solution', slug: sol.slug })}
@@ -161,9 +166,10 @@ export default function App() {
       onOpenAdmin={() => navigateTo({ view: 'admin' })}
       onOpenSolution={(sol) => navigateTo({ view: 'solution', slug: sol.slug })}
       isAuthenticated={Boolean(authToken && adminUser)}
-      initialCategory={portalCategory}
-      initialSection={portalSection}
-      onClearInitialSection={() => setPortalSection(null)}
+      activeTab={portalTab}
+      onChangeTab={(nextTab) => setPortalTab(nextTab)}
+      initialStatusFilter={portalStatusFilter}
+      onClearInitialStatusFilter={() => setPortalStatusFilter('all')}
     />
   );
 }

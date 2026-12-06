@@ -13,7 +13,7 @@ import {
   History,
   Wrench,
 } from 'lucide-react';
-import type { Solution, SolutionStatus } from '../../types/index';
+import type { PortalTab, Solution, SolutionStatus } from '../../types/index';
 import { fetchPublicSolutionBySlug } from '../../services/api';
 import { formatDateBr, isValidAccessUrl, isValidPublicUrl } from '../../utils/urls';
 import { IconRenderer } from '../common/IconRenderer';
@@ -24,7 +24,7 @@ interface SolutionPageProps {
   slug: string;
   initialSolution: Solution | null;
   allSolutions: Solution[];
-  onBack: (categorySlug?: string, sectionId?: string) => void;
+  onBack: (tab?: PortalTab) => void;
   onSelectSolution: (solution: Solution) => void;
   onOpenAdmin: () => void;
   isAuthenticated: boolean;
@@ -101,8 +101,8 @@ export function SolutionPage({
       <Header
         onOpenAdmin={onOpenAdmin}
         isAuthenticated={isAuthenticated}
-        onNavigateHome={() => onBack()}
-        onSelectCategory={(catSlug, sectionId) => onBack(catSlug, sectionId)}
+        activeTab={null}
+        onSelectTab={(tab) => onBack(tab)}
       />
 
       <main className="flex-1 mx-auto w-full max-w-5xl px-6 py-10 sm:py-12">
@@ -426,9 +426,14 @@ export function SolutionPage({
       <footer className="border-t border-white/[0.08] bg-[#0B1220]">
         <div className="mx-auto flex max-w-6xl flex-col gap-4 px-6 py-8 sm:flex-row sm:items-center sm:justify-between">
           <NoryxenLogo />
-          <p className="text-xs text-slate-400">
-            noryxen.store · Tecnologia que simplifica. Inteligência que transforma.
-          </p>
+          <div className="space-y-1 text-left sm:text-right">
+            <p className="text-xs font-medium text-slate-300">
+              Desenvolvido por Helton Júlio Santos Manoel · Gerente CDD São Manuel
+            </p>
+            <p className="text-xs text-slate-400">
+              Tecnologia que simplifica. Inteligência que transforma.
+            </p>
+          </div>
         </div>
       </footer>
     </div>

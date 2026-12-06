@@ -164,7 +164,7 @@ export function AdminAuthView({ onSuccess, onBack }: AdminAuthViewProps) {
                   autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="admin@noryxen.store"
+                  placeholder="admin@empresa.com.br"
                   className="mt-1.5 w-full rounded-xl border border-white/12 bg-[#0B1220] px-3.5 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 focus:border-[#2563EB] focus:outline-none"
                 />
               </div>
@@ -229,7 +229,7 @@ export function AdminAuthView({ onSuccess, onBack }: AdminAuthViewProps) {
       </div>
 
       <p className="text-center text-xs text-slate-500">
-        NORYXEN · noryxen.store · Autenticação protegida por hash criptográfico
+        NORYXEN · Autenticação protegida por hash criptográfico
       </p>
     </div>
   );

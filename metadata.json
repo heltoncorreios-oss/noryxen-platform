@@ -1,6 +1,6 @@
 {
   "name": "NORYXEN — Central de Automações e Sistemas",
-  "description": "Plataforma tecnológica NORYXEN (noryxen.store) para disponibilização de automações, aplicativos Windows e sistemas online com painel administrativo.",
+  "description": "Plataforma tecnológica NORYXEN para disponibilização de automações, aplicativos Windows e sistemas online com painel administrativo.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

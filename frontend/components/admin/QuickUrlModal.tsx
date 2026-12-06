@@ -257,7 +257,7 @@ export function QuickUrlModal({
                   type="text"
                   value={exeUrl}
                   onChange={(e) => setExeUrl(e.target.value)}
-                  placeholder="/downloads/ROBOLOEC_Setup_1.4.2.exe ou https://noryxen.store/downloads/..."
+                  placeholder="/downloads/ROBOLOEC_Setup_1.4.2.exe ou https://seudominio.com.br/downloads/..."
                   className="mt-1.5 w-full rounded-xl border border-white/12 bg-[#0B1220] px-3.5 py-2.5 font-mono text-xs text-slate-100 placeholder:text-slate-500 focus:border-[#2563EB] focus:outline-none"
                 />
                 <p className="mt-1.5 text-[11px] text-slate-400">
@@ -310,7 +310,7 @@ export function QuickUrlModal({
                 type="url"
                 value={accessUrl}
                 onChange={(e) => setAccessUrl(e.target.value)}
-                placeholder="https://sistema.noryxen.store"
+                placeholder="https://sistema.seudominio.com.br"
                 className="mt-1.5 w-full rounded-xl border border-white/12 bg-[#0B1220] px-3.5 py-2.5 font-mono text-xs text-slate-100 placeholder:text-slate-500 focus:border-[#2563EB] focus:outline-none"
               />
               <p className="mt-1.5 text-[11px] text-slate-400">

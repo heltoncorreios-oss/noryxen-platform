@@ -1,5 +1,6 @@
 export type PublicationType = 'online' | 'windows';
 export type SolutionStatus = 'active' | 'deploying' | 'maintenance' | 'draft';
+export type PortalTab = 'home' | 'solutions' | 'automations' | 'systems';
 
 export interface Installer {
   id: number;

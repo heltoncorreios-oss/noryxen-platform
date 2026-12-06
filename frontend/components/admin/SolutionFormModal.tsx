@@ -329,7 +329,7 @@ export function SolutionFormModal({
               type="url"
               value={accessUrl}
               onChange={(e) => setAccessUrl(e.target.value)}
-              placeholder="https://sistema.noryxen.store"
+              placeholder="https://sistema.seudominio.com.br"
               className="mt-1.5 w-full rounded-xl border border-white/12 bg-[#0B1220] px-3.5 py-2.5 font-mono text-sm text-slate-100 placeholder:text-slate-500 focus:border-[#2563EB] focus:outline-none"
             />
           </div>
@@ -348,7 +348,7 @@ export function SolutionFormModal({
                 type="text"
                 value={instPublicUrl}
                 onChange={(e) => setInstPublicUrl(e.target.value)}
-                placeholder="/downloads/Arquivo_Setup.exe ou https://noryxen.store/downloads/..."
+                placeholder="/downloads/Arquivo_Setup.exe ou https://seudominio.com.br/downloads/..."
                 className="w-full rounded-lg border border-white/12 bg-[#0B1220] px-3 py-2 font-mono text-xs text-slate-100 placeholder:text-slate-500 focus:border-[#2563EB] focus:outline-none"
               />
               <p className="text-[11px] text-slate-400">
@@ -390,7 +390,7 @@ export function SolutionFormModal({
                 type="text"
                 value={instPublicUrl}
                 onChange={(e) => setInstPublicUrl(e.target.value)}
-                placeholder="URL pública ou caminho na Hostinger (ex.: /downloads/App_Setup.exe ou https://noryxen.store/downloads/...)"
+                placeholder="URL pública ou caminho na Hostinger (ex.: /downloads/App_Setup.exe ou https://seudominio.com.br/downloads/...)"
                 className="w-full rounded-lg border border-white/12 bg-[#0B1220] px-3 py-2 font-mono text-xs text-slate-100 focus:border-[#2563EB] focus:outline-none"
               />
               <input

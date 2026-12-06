@@ -362,7 +362,7 @@ export function InstallerManagerModal({
                     type="text"
                     value={publicUrl}
                     onChange={(e) => setPublicUrl(e.target.value)}
-                    placeholder="/downloads/ROBOLOEC_Setup_1.5.0.exe ou https://noryxen.store/downloads/..."
+                    placeholder="/downloads/ROBOLOEC_Setup_1.5.0.exe ou https://seudominio.com.br/downloads/..."
                     className="mt-1 w-full rounded-lg border border-white/12 bg-[#0B1220] px-3 py-2 font-mono text-xs text-slate-100 focus:border-[#2563EB] focus:outline-none"
                   />
                 </div>
