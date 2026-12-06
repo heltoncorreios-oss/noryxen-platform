@@ -10,6 +10,7 @@ import {
   createInstallerRelease,
   deleteInstaller,
   updateInstaller,
+  updateInstallerUrl,
 } from '../controllers/installerController.ts';
 import {
   createSolution,
@@ -17,6 +18,7 @@ import {
   getAdminSolutions,
   toggleSolutionPublish,
   updateSolution,
+  updateSolutionAccessUrl,
 } from '../controllers/solutionController.ts';
 import { requireAdmin } from '../middleware/auth.ts';
 
@@ -28,6 +30,7 @@ router.use(requireAdmin);
 router.get('/solutions', getAdminSolutions);
 router.post('/solutions', createSolution);
 router.put('/solutions/:id', updateSolution);
+router.patch('/solutions/:id/access-url', updateSolutionAccessUrl);
 router.patch('/solutions/:id/publish', toggleSolutionPublish);
 router.delete('/solutions/:id', deleteSolution);
 
@@ -40,6 +43,7 @@ router.delete('/categories/:id', deleteCategory);
 // Installers & version history
 router.post('/solutions/:id/installers', createInstallerRelease);
 router.put('/installers/:installerId', updateInstaller);
+router.patch('/installers/:installerId/url', updateInstallerUrl);
 router.delete('/installers/:installerId', deleteInstaller);
 router.post('/solutions/:id/versions', addVersionHistoryEntry);
 

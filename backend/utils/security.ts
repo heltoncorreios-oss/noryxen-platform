@@ -62,6 +62,42 @@ export function validateSafeUrl(raw: unknown): { valid: boolean; value: string; 
   }
 }
 
+export function validateAccessUrl(raw: unknown): { valid: boolean; value: string; error?: string } {
+  if (raw === null || raw === undefined) {
+    return { valid: true, value: '' };
+  }
+  if (typeof raw !== 'string') {
+    return { valid: false, value: '', error: 'Endereço de acesso inválido.' };
+  }
+
+  const trimmed = raw.trim();
+  if (!trimmed) {
+    return { valid: true, value: '' };
+  }
+
+  if (trimmed.length > 500) {
+    return { valid: false, value: '', error: 'Endereço de acesso excede 500 caracteres.' };
+  }
+
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      return {
+        valid: false,
+        value: '',
+        error: 'Informe uma URL iniciando com http:// ou https://.',
+      };
+    }
+    return { valid: true, value: parsed.toString() };
+  } catch {
+    return {
+      valid: false,
+      value: '',
+      error: 'Formato de URL inválido. Utilize https://...',
+    };
+  }
+}
+
 export const ALLOWED_PUBLICATION_TYPES = ['online', 'windows'] as const;
 export type PublicationType = (typeof ALLOWED_PUBLICATION_TYPES)[number];
 

@@ -8,6 +8,7 @@ import {
   normalizeReleaseDate,
   sanitizeText,
   slugify,
+  validateAccessUrl,
   validateSafeUrl,
 } from '../utils/security.ts';
 
@@ -284,7 +285,7 @@ export async function createSolution(req: AuthenticatedRequest, res: Response): 
       return;
     }
 
-    const urlCheck = validateSafeUrl(req.body?.access_url);
+    const urlCheck = validateAccessUrl(req.body?.access_url);
     if (!urlCheck.valid) {
       res.status(400).json({ error: urlCheck.error });
       return;
@@ -467,7 +468,7 @@ export async function updateSolution(req: AuthenticatedRequest, res: Response): 
       return;
     }
 
-    const urlCheck = validateSafeUrl(req.body?.access_url);
+    const urlCheck = validateAccessUrl(req.body?.access_url);
     if (!urlCheck.valid) {
       res.status(400).json({ error: urlCheck.error });
       return;
@@ -568,6 +569,59 @@ export async function toggleSolutionPublish(
   } catch (error) {
     console.error('Erro ao alterar publicação:', error);
     res.status(500).json({ error: 'Erro ao alterar status de publicação.' });
+  }
+}
+
+export async function updateSolutionAccessUrl(
+  req: AuthenticatedRequest,
+  res: Response
+): Promise<void> {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) {
+      res.status(400).json({ error: 'ID de solução inválido.' });
+      return;
+    }
+
+    const existing = await queryOne<{ id: number }>(
+      'SELECT id FROM solutions WHERE id = ? LIMIT 1',
+      [id]
+    );
+    if (!existing) {
+      res.status(404).json({ error: 'Solução não encontrada.' });
+      return;
+    }
+
+    const urlCheck = validateAccessUrl(req.body?.access_url);
+    if (!urlCheck.valid) {
+      res.status(400).json({ error: urlCheck.error });
+      return;
+    }
+
+    await execute(
+      'UPDATE solutions SET access_url = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?',
+      [urlCheck.value || null, id]
+    );
+
+    const updatedRow = await queryOne<SolutionRow>(
+      `
+      SELECT
+        s.id, s.category_id, c.name AS category_name, c.slug AS category_slug,
+        s.name, s.slug, s.icon, s.description, s.long_description,
+        s.publication_type, s.status, s.version, s.access_url,
+        s.is_published, s.featured, s.display_order, s.created_at, s.updated_at
+      FROM solutions s
+      INNER JOIN categories c ON c.id = s.category_id
+      WHERE s.id = ? LIMIT 1
+    `,
+      [id]
+    );
+
+    const [hydrated] = updatedRow ? await hydrateSolutions([updatedRow]) : [];
+    res.json({ solution: hydrated });
+  } catch (error) {
+    console.error('Erro ao atualizar endereço de acesso da solução:', error);
+    res.status(500).json({ error: 'Falha ao atualizar endereço de acesso.' });
   }
 }
 

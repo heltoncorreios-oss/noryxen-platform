@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import type { Solution, SolutionStatus } from '../../types/index';
 import { fetchPublicSolutionBySlug } from '../../services/api';
-import { formatDateBr, isValidPublicUrl } from '../../utils/urls';
+import { formatDateBr, isValidAccessUrl, isValidPublicUrl } from '../../utils/urls';
 import { IconRenderer } from '../common/IconRenderer';
 import { NoryxenLogo } from '../common/NoryxenLogo';
 import { Header } from './Header';
@@ -86,7 +86,7 @@ export function SolutionPage({
   const StatusIcon = statusInfo.Icon;
   const isWindows = solution?.publication_type === 'windows';
   const latestInstaller = solution?.latest_installer ?? null;
-  const hasAccessUrl = isValidPublicUrl(solution?.access_url);
+  const hasAccessUrl = isValidAccessUrl(solution?.access_url);
   const hasInstallerUrl = isValidPublicUrl(latestInstaller?.public_url);
 
   const currentIdx = allSolutions.findIndex((s) => s.slug === slug);
@@ -172,23 +172,8 @@ export function SolutionPage({
                   </div>
                 </div>
 
-                <div className="shrink-0">
-                  {isWindows ? (
-                    hasInstallerUrl && latestInstaller ? (
-                      <a
-                        href={latestInstaller.public_url}
-                        download={latestInstaller.file_name}
-                        className="inline-flex items-center gap-2 rounded-xl bg-[#2563EB] px-5 py-3 text-sm font-semibold text-white hover:bg-blue-500 whitespace-nowrap"
-                      >
-                        <Download className="w-4 h-4" />
-                        <span>Baixar instalador</span>
-                      </a>
-                    ) : (
-                      <span className="inline-block rounded-xl border border-white/12 bg-[#0B1220] px-4 py-2.5 text-xs font-medium text-amber-400">
-                        URL do instalador pendente na hospedagem
-                      </span>
-                    )
-                  ) : hasAccessUrl ? (
+                <div className="shrink-0 flex flex-wrap items-center gap-3">
+                  {hasAccessUrl ? (
                     <a
                       href={solution.access_url}
                       target="_blank"
@@ -202,6 +187,31 @@ export function SolutionPage({
                     <span className="inline-block rounded-xl border border-white/12 bg-[#0B1220] px-4 py-2.5 text-xs font-medium text-amber-400">
                       Endereço de acesso pendente de configuração
                     </span>
+                  )}
+
+                  {isWindows && (
+                    hasInstallerUrl && latestInstaller ? (
+                      <a
+                        href={latestInstaller.public_url}
+                        download={latestInstaller.file_name}
+                        target={
+                          latestInstaller.public_url.startsWith('http') ? '_blank' : undefined
+                        }
+                        rel={
+                          latestInstaller.public_url.startsWith('http')
+                            ? 'noopener noreferrer'
+                            : undefined
+                        }
+                        className="inline-flex items-center gap-2 rounded-xl bg-[#2563EB] px-5 py-3 text-sm font-semibold text-white hover:bg-blue-500 whitespace-nowrap"
+                      >
+                        <Download className="w-4 h-4" />
+                        <span>Baixar instalador</span>
+                      </a>
+                    ) : (
+                      <span className="inline-block rounded-xl border border-white/12 bg-[#0B1220] px-4 py-2.5 text-xs font-medium text-amber-400">
+                        URL do instalador pendente na hospedagem
+                      </span>
+                    )
                   )}
                 </div>
               </div>
@@ -218,8 +228,20 @@ export function SolutionPage({
               )}
             </section>
 
+            {/* Access URL Section */}
+            <section className="rounded-2xl border border-white/[0.08] bg-[#17243A] p-6 sm:p-8">
+              <h2 className="font-display text-lg font-bold text-slate-50">
+                Acesso à Aplicação
+              </h2>
+              <p className="mt-2 font-mono text-xs text-slate-300 break-all">
+                {hasAccessUrl
+                  ? solution.access_url
+                  : 'Endereço de acesso ainda não configurado no painel administrativo.'}
+              </p>
+            </section>
+
             {/* Distribution / Installer Section */}
-            {isWindows ? (
+            {isWindows && (
               <section className="rounded-2xl border border-white/[0.08] bg-[#17243A] p-6 sm:p-8 space-y-5">
                 <div>
                   <h2 className="font-display text-lg font-bold text-slate-50">
@@ -245,6 +267,14 @@ export function SolutionPage({
                         <a
                           href={latestInstaller.public_url}
                           download={latestInstaller.file_name}
+                          target={
+                            latestInstaller.public_url.startsWith('http') ? '_blank' : undefined
+                          }
+                          rel={
+                            latestInstaller.public_url.startsWith('http')
+                              ? 'noopener noreferrer'
+                              : undefined
+                          }
                           className="inline-flex items-center gap-2 rounded-xl bg-[#2563EB] px-4 py-2 text-xs font-semibold text-white hover:bg-blue-500 whitespace-nowrap"
                         >
                           <Download className="w-3.5 h-3.5" />
@@ -311,17 +341,6 @@ export function SolutionPage({
                     </div>
                   </div>
                 )}
-              </section>
-            ) : (
-              <section className="rounded-2xl border border-white/[0.08] bg-[#17243A] p-6 sm:p-8">
-                <h2 className="font-display text-lg font-bold text-slate-50">
-                  Acesso à Aplicação Online
-                </h2>
-                <p className="mt-2 font-mono text-xs text-slate-300 break-all">
-                  {hasAccessUrl
-                    ? solution.access_url
-                    : 'Endereço de acesso ainda não configurado no painel administrativo.'}
-                </p>
               </section>
             )}
 

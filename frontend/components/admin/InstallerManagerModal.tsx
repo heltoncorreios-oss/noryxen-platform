@@ -239,8 +239,12 @@ export function InstallerManagerModal({
                             </>
                           )}
                         </div>
-                        <p className="font-mono text-slate-400 truncate max-w-xl">
-                          {inst.public_url || 'URL pública ainda não informada'}
+                        <p
+                          className={`font-mono truncate max-w-xl ${
+                            inst.public_url ? 'text-slate-400' : 'text-amber-400'
+                          }`}
+                        >
+                          {inst.public_url || 'Caminho/URL de download .exe pendente'}
                         </p>
                       </div>
 
@@ -251,7 +255,7 @@ export function InstallerManagerModal({
                           className="inline-flex items-center gap-1 rounded-lg border border-white/12 px-2.5 py-1.5 text-xs text-slate-200 hover:border-blue-500/50 cursor-pointer"
                         >
                           <Pencil className="w-3.5 h-3.5" />
-                          <span>Editar</span>
+                          <span>{inst.public_url ? 'Editar' : 'Definir URL / Editar'}</span>
                         </button>
 
                         {confirmDeleteId === inst.id ? (

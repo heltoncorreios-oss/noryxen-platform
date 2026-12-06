@@ -152,6 +152,18 @@ export async function updateSolution(
   );
 }
 
+export async function updateSolutionAccessUrl(
+  token: string,
+  id: number,
+  accessUrl: string
+): Promise<{ solution: Solution }> {
+  return request(
+    `/api/admin/solutions/${id}/access-url`,
+    { method: 'PATCH', body: JSON.stringify({ access_url: accessUrl }) },
+    token
+  );
+}
+
 export async function toggleSolutionPublish(
   token: string,
   id: number,
@@ -245,6 +257,18 @@ export async function updateInstaller(
   return request(
     `/api/admin/installers/${installerId}`,
     { method: 'PUT', body: JSON.stringify(payload) },
+    token
+  );
+}
+
+export async function updateInstallerUrl(
+  token: string,
+  installerId: number,
+  publicUrl: string
+): Promise<{ installer: Installer }> {
+  return request(
+    `/api/admin/installers/${installerId}/url`,
+    { method: 'PATCH', body: JSON.stringify({ public_url: publicUrl }) },
     token
   );
 }

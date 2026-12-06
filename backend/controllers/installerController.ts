@@ -187,6 +187,49 @@ export async function updateInstaller(
   }
 }
 
+export async function updateInstallerUrl(
+  req: AuthenticatedRequest,
+  res: Response
+): Promise<void> {
+  try {
+    const installerId = Number(req.params.installerId);
+    if (!Number.isInteger(installerId) || installerId <= 0) {
+      res.status(400).json({ error: 'ID de instalador inválido.' });
+      return;
+    }
+
+    const existing = await queryOne<{ id: number }>(
+      'SELECT id FROM installers WHERE id = ? LIMIT 1',
+      [installerId]
+    );
+    if (!existing) {
+      res.status(404).json({ error: 'Instalador não encontrado.' });
+      return;
+    }
+
+    const urlCheck = validateSafeUrl(req.body?.public_url);
+    if (!urlCheck.valid) {
+      res.status(400).json({ error: urlCheck.error });
+      return;
+    }
+
+    await execute(
+      'UPDATE installers SET public_url = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?',
+      [urlCheck.value, installerId]
+    );
+
+    const updated = await queryOne(
+      'SELECT id, solution_id, file_name, version, file_size, release_date, public_url, changelog, checksum_sha256, is_latest, created_at, updated_at FROM installers WHERE id = ? LIMIT 1',
+      [installerId]
+    );
+
+    res.json({ installer: updated });
+  } catch (error) {
+    console.error('Erro ao atualizar URL do instalador:', error);
+    res.status(500).json({ error: 'Não foi possível atualizar a URL do instalador.' });
+  }
+}
+
 export async function deleteInstaller(
   req: AuthenticatedRequest,
   res: Response

@@ -4,6 +4,7 @@ import {
   FolderKanban,
   HardDriveDownload,
   Layers,
+  Link2,
   LogOut,
   Package,
   Pencil,
@@ -17,6 +18,7 @@ import {
   changeAdminPassword,
   createAdmin,
   createCategory,
+  createInstallerRelease,
   createSolution,
   deleteCategory,
   deleteSolution,
@@ -25,12 +27,17 @@ import {
   fetchAdmins,
   toggleSolutionPublish,
   updateCategory,
+  updateInstallerUrl,
   updateSolution,
 } from '../../services/api';
 import { IconRenderer } from '../common/IconRenderer';
 import { NoryxenLogo } from '../common/NoryxenLogo';
 import { InstallerManagerModal } from './InstallerManagerModal';
-import { SolutionFormModal } from './SolutionFormModal';
+import { QuickUrlModal } from './QuickUrlModal';
+import {
+  SolutionFormModal,
+  type SolutionInstallerFormAction,
+} from './SolutionFormModal';
 
 type AdminTab = 'solutions' | 'installers' | 'categories' | 'security';
 
@@ -67,6 +74,7 @@ export function AdminDashboard({
   const [editingSolution, setEditingSolution] = useState<Solution | null>(null);
   const [creatingSolution, setCreatingSolution] = useState(false);
   const [installerTargetId, setInstallerTargetId] = useState<number | null>(null);
+  const [quickUrlTargetId, setQuickUrlTargetId] = useState<number | null>(null);
   const [confirmDeleteSolutionId, setConfirmDeleteSolutionId] = useState<number | null>(null);
 
   // Category form state
@@ -126,6 +134,11 @@ export function AdminDashboard({
     [solutions, installerTargetId]
   );
 
+  const quickUrlTargetSolution = useMemo(
+    () => solutions.find((s) => s.id === quickUrlTargetId) ?? null,
+    [solutions, quickUrlTargetId]
+  );
+
   const filteredSolutions = useMemo(() => {
     const term = search.trim().toLowerCase();
     if (!term) return solutions;
@@ -141,10 +154,29 @@ export function AdminDashboard({
 
   const handleSaveSolution = async (
     payload: Record<string, unknown>,
-    existingId?: number
+    existingId?: number,
+    installerAction?: SolutionInstallerFormAction
   ) => {
     if (existingId) {
       await updateSolution(token, existingId, payload);
+      if (installerAction?.mode === 'update-url' && installerAction.installerId) {
+        await updateInstallerUrl(
+          token,
+          installerAction.installerId,
+          installerAction.public_url
+        );
+      } else if (installerAction?.mode === 'create' && installerAction.file_name) {
+        await createInstallerRelease(token, existingId, {
+          file_name: installerAction.file_name,
+          version: String(payload.version || '1.0.0'),
+          file_size: installerAction.file_size || 'N/D',
+          release_date:
+            installerAction.release_date || new Date().toISOString().slice(0, 10),
+          public_url: installerAction.public_url,
+          changelog: installerAction.changelog || '',
+          is_latest: true,
+        });
+      }
       setToast({ type: 'ok', text: 'Solução atualizada com sucesso.' });
     } else {
       await createSolution(token, payload);
@@ -459,13 +491,17 @@ export function AdminDashboard({
                             </div>
                             <div className="min-w-0">
                               <p className="font-semibold text-slate-100">{sol.name}</p>
-                              <p className="text-[11px] text-slate-400 truncate max-w-[260px]">
+                              <p className="text-[11px] text-slate-400 truncate max-w-[280px]">
                                 {sol.publication_type === 'online'
-                                  ? sol.access_url || 'URL não configurada'
+                                  ? sol.access_url || 'Endereço de acesso pendente'
                                   : sol.latest_installer?.public_url ||
-                                    sol.latest_installer?.file_name ||
-                                    'Instalador não configurado'}
+                                    'Caminho de download .exe pendente'}
                               </p>
+                              {sol.publication_type === 'windows' && sol.access_url && (
+                                <p className="text-[11px] text-blue-300/90 truncate max-w-[280px]">
+                                  Acesso: {sol.access_url}
+                                </p>
+                              )}
                             </div>
                           </div>
                         </td>
@@ -500,6 +536,15 @@ export function AdminDashboard({
                         </td>
                         <td className="px-4 py-3.5 text-right">
                           <div className="inline-flex items-center justify-end gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setQuickUrlTargetId(sol.id)}
+                              title="Configurar endereço de acesso e download"
+                              className="inline-flex items-center gap-1 rounded-lg border border-blue-500/35 bg-blue-500/10 px-2.5 py-1.5 text-blue-200 hover:border-blue-400 hover:bg-blue-500/20 cursor-pointer"
+                            >
+                              <Link2 className="w-3.5 h-3.5 text-[#2563EB]" />
+                              <span>Endereços</span>
+                            </button>
                             <button
                               type="button"
                               onClick={() => setInstallerTargetId(sol.id)}
@@ -597,13 +642,22 @@ export function AdminDashboard({
                           {sol.latest_installer?.public_url || 'Aguardando URL'}
                         </td>
                         <td className="px-4 py-3.5 text-right">
-                          <button
-                            type="button"
-                            onClick={() => setInstallerTargetId(sol.id)}
-                            className="rounded-lg bg-[#2563EB] px-3 py-1.5 font-semibold text-white hover:bg-blue-500 cursor-pointer"
-                          >
-                            Atualizar / Histórico
-                          </button>
+                          <div className="inline-flex items-center justify-end gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setQuickUrlTargetId(sol.id)}
+                              className="rounded-lg border border-blue-500/35 bg-blue-500/10 px-3 py-1.5 font-semibold text-blue-200 hover:border-blue-400 hover:bg-blue-500/20 cursor-pointer"
+                            >
+                              Definir URL .exe
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setInstallerTargetId(sol.id)}
+                              className="rounded-lg bg-[#2563EB] px-3 py-1.5 font-semibold text-white hover:bg-blue-500 cursor-pointer"
+                            >
+                              Atualizar / Histórico
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     ))}
@@ -869,6 +923,15 @@ export function AdminDashboard({
           solution={installerTargetSolution}
           token={token}
           onClose={() => setInstallerTargetId(null)}
+          onRefresh={refreshAll}
+        />
+      )}
+
+      {quickUrlTargetSolution && (
+        <QuickUrlModal
+          solution={quickUrlTargetSolution}
+          token={token}
+          onClose={() => setQuickUrlTargetId(null)}
           onRefresh={refreshAll}
         />
       )}

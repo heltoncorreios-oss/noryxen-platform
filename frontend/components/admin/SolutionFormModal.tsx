@@ -8,11 +8,25 @@ import type {
 } from '../../types/index';
 import { ICON_OPTIONS, IconRenderer } from '../common/IconRenderer';
 
+export interface SolutionInstallerFormAction {
+  mode: 'update-url' | 'create';
+  installerId?: number;
+  public_url: string;
+  file_name?: string;
+  file_size?: string;
+  release_date?: string;
+  changelog?: string;
+}
+
 interface SolutionFormModalProps {
   solution: Solution | null;
   categories: Category[];
   onClose: () => void;
-  onSave: (payload: Record<string, unknown>, existingId?: number) => Promise<void>;
+  onSave: (
+    payload: Record<string, unknown>,
+    existingId?: number,
+    installerAction?: SolutionInstallerFormAction
+  ) => Promise<void>;
 }
 
 export function SolutionFormModal({
@@ -40,13 +54,20 @@ export function SolutionFormModal({
   const [displayOrder, setDisplayOrder] = useState(String(solution?.display_order ?? 10));
   const [releaseNotes, setReleaseNotes] = useState('');
 
-  // Optional initial installer fields when creating a new Windows app
-  const [instFileName, setInstFileName] = useState('');
-  const [instFileSize, setInstFileSize] = useState('');
-  const [instReleaseDate, setInstReleaseDate] = useState(
-    new Date().toISOString().slice(0, 10)
+  // Optional installer fields for Windows apps (create or edit download URL/path)
+  const [instFileName, setInstFileName] = useState(
+    solution?.latest_installer?.file_name ?? ''
   );
-  const [instPublicUrl, setInstPublicUrl] = useState('');
+  const [instFileSize, setInstFileSize] = useState(
+    solution?.latest_installer?.file_size ?? ''
+  );
+  const [instReleaseDate, setInstReleaseDate] = useState(
+    solution?.latest_installer?.release_date?.slice(0, 10) ??
+      new Date().toISOString().slice(0, 10)
+  );
+  const [instPublicUrl, setInstPublicUrl] = useState(
+    solution?.latest_installer?.public_url ?? ''
+  );
   const [instChangelog, setInstChangelog] = useState('');
 
   const [saving, setSaving] = useState(false);
@@ -65,6 +86,20 @@ export function SolutionFormModal({
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
+
+    if (
+      isEditing &&
+      publicationType === 'windows' &&
+      !solution?.latest_installer &&
+      instPublicUrl.trim() &&
+      !instFileName.trim()
+    ) {
+      setError(
+        'Informe o nome do arquivo .exe para registrar o caminho de download deste instalador.'
+      );
+      return;
+    }
+
     setSaving(true);
 
     try {
@@ -77,11 +112,13 @@ export function SolutionFormModal({
         icon,
         description,
         long_description: longDescription,
-        access_url: publicationType === 'online' ? accessUrl : '',
+        access_url: accessUrl.trim(),
         is_published: isPublished,
         display_order: Number(displayOrder) || 0,
         release_notes: releaseNotes,
       };
+
+      let installerAction: SolutionInstallerFormAction | undefined;
 
       if (!isEditing && publicationType === 'windows' && instFileName.trim()) {
         payload.installer = {
@@ -91,9 +128,30 @@ export function SolutionFormModal({
           public_url: instPublicUrl.trim(),
           changelog: instChangelog.trim(),
         };
+      } else if (isEditing && publicationType === 'windows') {
+        if (solution?.latest_installer) {
+          const currentUrl = (solution.latest_installer.public_url ?? '').trim();
+          const nextUrl = instPublicUrl.trim();
+          if (nextUrl !== currentUrl) {
+            installerAction = {
+              mode: 'update-url',
+              installerId: solution.latest_installer.id,
+              public_url: nextUrl,
+            };
+          }
+        } else if (instFileName.trim()) {
+          installerAction = {
+            mode: 'create',
+            file_name: instFileName.trim(),
+            file_size: instFileSize.trim() || 'N/D',
+            release_date: instReleaseDate,
+            public_url: instPublicUrl.trim(),
+            changelog: instChangelog.trim(),
+          };
+        }
       }
 
-      await onSave(payload, solution?.id);
+      await onSave(payload, solution?.id, installerAction);
       onClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erro ao salvar solução.');
@@ -261,25 +319,50 @@ export function SolutionFormModal({
             />
           </div>
 
-          {publicationType === 'online' && (
-            <div>
-              <label className="block text-xs font-medium text-slate-300">
-                URL de acesso ao sistema online
-              </label>
+          <div>
+            <label className="block text-xs font-medium text-slate-300">
+              {publicationType === 'online'
+                ? 'URL de acesso ao sistema online'
+                : 'URL de acesso ao sistema (web complementar, opcional)'}
+            </label>
+            <input
+              type="url"
+              value={accessUrl}
+              onChange={(e) => setAccessUrl(e.target.value)}
+              placeholder="https://sistema.noryxen.store"
+              className="mt-1.5 w-full rounded-xl border border-white/12 bg-[#0B1220] px-3.5 py-2.5 font-mono text-sm text-slate-100 placeholder:text-slate-500 focus:border-[#2563EB] focus:outline-none"
+            />
+          </div>
+
+          {publicationType === 'windows' && isEditing && solution?.latest_installer && (
+            <div className="rounded-xl border border-white/10 bg-[#17243A] p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs font-semibold text-slate-200">
+                  URL ou caminho para download do instalador (.exe)
+                </p>
+                <span className="font-mono text-[11px] text-slate-400">
+                  {solution.latest_installer.file_name} · v{solution.latest_installer.version}
+                </span>
+              </div>
               <input
-                type="url"
-                value={accessUrl}
-                onChange={(e) => setAccessUrl(e.target.value)}
-                placeholder="https://sistema.noryxen.store"
-                className="mt-1.5 w-full rounded-xl border border-white/12 bg-[#0B1220] px-3.5 py-2.5 font-mono text-sm text-slate-100 placeholder:text-slate-500 focus:border-[#2563EB] focus:outline-none"
+                type="text"
+                value={instPublicUrl}
+                onChange={(e) => setInstPublicUrl(e.target.value)}
+                placeholder="/downloads/Arquivo_Setup.exe ou https://noryxen.store/downloads/..."
+                className="w-full rounded-lg border border-white/12 bg-[#0B1220] px-3 py-2 font-mono text-xs text-slate-100 placeholder:text-slate-500 focus:border-[#2563EB] focus:outline-none"
               />
+              <p className="text-[11px] text-slate-400">
+                Informe o caminho na hospedagem (<code className="font-mono text-blue-300">/downloads/arquivo.exe</code>) ou URL completa (<code className="font-mono text-blue-300">https://...</code>). Para cadastrar novas versões de arquivo, use o botão <strong>Versões</strong>.
+              </p>
             </div>
           )}
 
-          {!isEditing && publicationType === 'windows' && (
+          {publicationType === 'windows' && (!isEditing || !solution?.latest_installer) && (
             <div className="rounded-xl border border-white/10 bg-[#17243A] p-4 space-y-3">
               <p className="text-xs font-semibold text-slate-200">
-                Metadados iniciais do instalador Windows (opcional — pode ser gerenciado depois)
+                {isEditing
+                  ? 'Cadastrar instalador Windows (.exe) e caminho de download'
+                  : 'Metadados iniciais do instalador Windows (opcional — pode ser gerenciado depois)'}
               </p>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <input
@@ -307,7 +390,7 @@ export function SolutionFormModal({
                 type="text"
                 value={instPublicUrl}
                 onChange={(e) => setInstPublicUrl(e.target.value)}
-                placeholder="URL pública na Hostinger (ex.: /downloads/App_Setup.exe ou https://noryxen.store/downloads/...)"
+                placeholder="URL pública ou caminho na Hostinger (ex.: /downloads/App_Setup.exe ou https://noryxen.store/downloads/...)"
                 className="w-full rounded-lg border border-white/12 bg-[#0B1220] px-3 py-2 font-mono text-xs text-slate-100 focus:border-[#2563EB] focus:outline-none"
               />
               <input
