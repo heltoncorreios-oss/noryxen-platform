@@ -52,11 +52,17 @@ export function SolutionCard({ solution, onOpenDetails }: SolutionCardProps) {
   const hasInstallerUrl = isValidPublicUrl(latestInstaller?.public_url);
 
   return (
-    <article className="flex flex-col justify-between rounded-2xl border border-white/[0.08] bg-[#17243A] p-6 transition-colors duration-150 hover:border-blue-500/40">
+    <article
+      className={`flex flex-col justify-between rounded-2xl border p-6 shadow-[0_12px_30px_-20px_rgba(0,0,0,0.75)] transition-colors duration-150 ${
+        solution.featured
+          ? 'border-[#3B82F6]/35 bg-[#192943] hover:border-[#3B82F6]/60'
+          : 'border-[#263449] bg-[#131F32] hover:border-[#3B82F6]/45'
+      }`}
+    >
       <div>
         {/* Top unboxed metadata row — zero pill discipline */}
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
-          <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-[#94A3B8]">
             <span className="font-medium text-slate-300">{solution.category_name}</span>
             <span aria-hidden="true">·</span>
             <span>{isWindows ? 'Aplicativo Windows' : 'Aplicação online'}</span>
@@ -74,18 +80,18 @@ export function SolutionCard({ solution, onOpenDetails }: SolutionCardProps) {
 
         {/* Icon + Title */}
         <div className="mt-5 flex items-start gap-4">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-[#0B1220] text-[#2563EB]">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#263449] bg-[#101A2B] text-[#3B82F6]">
             <IconRenderer name={solution.icon} className="h-5 w-5" />
           </div>
           <div className="min-w-0">
-            <h3 className="font-display text-lg font-semibold leading-snug text-slate-50">
+            <h3 className="font-display text-lg font-semibold leading-snug text-[#F8FAFC]">
               <a
                 href={`/solucoes/${encodeURIComponent(solution.slug)}`}
                 onClick={(e) => {
                   e.preventDefault();
                   onOpenDetails(solution);
                 }}
-                className="transition-colors duration-150 hover:text-blue-400 focus-visible:outline-none focus-visible:underline"
+                className="transition-colors duration-150 hover:text-[#3B82F6] focus-visible:outline-none focus-visible:underline"
               >
                 {solution.name}
               </a>
@@ -98,7 +104,7 @@ export function SolutionCard({ solution, onOpenDetails }: SolutionCardProps) {
 
         {/* Installer quick summary when Windows app */}
         {isWindows && latestInstaller && (
-          <div className="mt-4 border-t border-white/[0.06] pt-3 text-xs text-slate-400 flex flex-wrap items-center gap-x-3 gap-y-1">
+          <div className="mt-4 border-t border-[#263449] pt-3 text-xs text-[#94A3B8] flex flex-wrap items-center gap-x-3 gap-y-1">
             <span className="font-mono text-slate-300 truncate max-w-[220px]">
               {latestInstaller.file_name}
             </span>
@@ -116,13 +122,13 @@ export function SolutionCard({ solution, onOpenDetails }: SolutionCardProps) {
       </div>
 
       {/* Action footer */}
-      <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-white/[0.08] pt-4">
+      <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-[#263449] pt-4">
         {hasAccessUrl && (
           <a
             href={solution.access_url}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#2563EB] px-4 py-2.5 text-xs font-semibold text-white transition-colors duration-150 hover:bg-blue-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 whitespace-nowrap shrink-0"
+            className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-[#3B82F6]/40 bg-gradient-to-b from-[#3B82F6] to-[#2563EB] px-4 py-2.5 text-xs font-semibold text-[#F8FAFC] transition-all duration-150 hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] whitespace-nowrap shrink-0"
           >
             <span>Acessar sistema</span>
             <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
@@ -142,8 +148,8 @@ export function SolutionCard({ solution, onOpenDetails }: SolutionCardProps) {
               }
               className={
                 hasAccessUrl
-                  ? 'inline-flex items-center justify-center gap-1.5 rounded-xl border border-blue-500/40 bg-[#0B1220] px-3.5 py-2.5 text-xs font-semibold text-blue-200 transition-colors duration-150 hover:border-blue-400 hover:text-white whitespace-nowrap shrink-0'
-                  : 'inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#2563EB] px-4 py-2.5 text-xs font-semibold text-white transition-colors duration-150 hover:bg-blue-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 whitespace-nowrap shrink-0'
+                  ? 'inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#3B82F6]/40 bg-[#101A2B] px-3.5 py-2.5 text-xs font-semibold text-[#F8FAFC] transition-colors duration-150 hover:border-[#3B82F6] hover:bg-[#192943] whitespace-nowrap shrink-0'
+                  : 'inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-[#3B82F6]/40 bg-gradient-to-b from-[#3B82F6] to-[#2563EB] px-4 py-2.5 text-xs font-semibold text-[#F8FAFC] transition-all duration-150 hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] whitespace-nowrap shrink-0'
               }
             >
               <Download className="w-4 h-4" aria-hidden="true" />
@@ -153,9 +159,9 @@ export function SolutionCard({ solution, onOpenDetails }: SolutionCardProps) {
             <button
               type="button"
               onClick={() => onOpenDetails(solution)}
-              className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-white/12 bg-[#0B1220] px-4 py-2.5 text-xs font-semibold text-slate-200 transition-colors duration-150 hover:border-blue-500/50 hover:text-white whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-[#263449] bg-[#101A2B] px-4 py-2.5 text-xs font-semibold text-[#F8FAFC] transition-colors duration-150 hover:border-[#3B82F6]/50 hover:bg-[#192943] whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <Download className="w-4 h-4 text-[#2563EB]" aria-hidden="true" />
+              <Download className="w-4 h-4 text-[#3B82F6]" aria-hidden="true" />
               <span>Ver pacote EXE</span>
             </button>
           )
@@ -167,7 +173,7 @@ export function SolutionCard({ solution, onOpenDetails }: SolutionCardProps) {
             e.preventDefault();
             onOpenDetails(solution);
           }}
-          className={`inline-flex items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-transparent px-3.5 py-2.5 text-xs font-medium text-slate-300 transition-colors duration-150 hover:border-white/25 hover:text-white whitespace-nowrap shrink-0 ${
+          className={`inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#263449] bg-transparent px-3.5 py-2.5 text-xs font-medium text-[#94A3B8] transition-colors duration-150 hover:border-[#3B82F6]/40 hover:text-[#F8FAFC] whitespace-nowrap shrink-0 ${
             !hasAccessUrl && !isWindows ? 'flex-1' : ''
           }`}
         >

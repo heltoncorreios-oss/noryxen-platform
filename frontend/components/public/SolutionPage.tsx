@@ -97,7 +97,7 @@ export function SolutionPage({
       : null;
 
   return (
-    <div className="min-h-screen bg-[#0B1220] text-slate-100 flex flex-col">
+    <div className="min-h-screen bg-[#0B1220] text-[#F8FAFC] flex flex-col">
       <Header
         onOpenAdmin={onOpenAdmin}
         isAuthenticated={isAuthenticated}
@@ -109,29 +109,29 @@ export function SolutionPage({
         <button
           type="button"
           onClick={() => onBack()}
-          className="inline-flex items-center gap-2 text-sm font-medium text-slate-300 hover:text-white transition-colors cursor-pointer"
+          className="inline-flex items-center gap-2 text-sm font-medium text-[#94A3B8] hover:text-[#F8FAFC] transition-colors cursor-pointer"
         >
-          <ArrowLeft className="w-4 h-4 text-[#2563EB]" aria-hidden="true" />
+          <ArrowLeft className="w-4 h-4 text-[#3B82F6]" aria-hidden="true" />
           <span>Voltar</span>
         </button>
 
         {loading ? (
           <div className="mt-8 space-y-6">
-            <div className="h-44 animate-pulse rounded-2xl border border-white/[0.08] bg-[#17243A]" />
-            <div className="h-64 animate-pulse rounded-2xl border border-white/[0.08] bg-[#17243A]" />
+            <div className="h-44 animate-pulse rounded-2xl border border-[#263449] bg-[#131F32]" />
+            <div className="h-64 animate-pulse rounded-2xl border border-[#263449] bg-[#131F32]" />
           </div>
         ) : notFound || !solution ? (
-          <div className="mt-10 rounded-2xl border border-white/[0.08] bg-[#17243A] p-10 text-center">
-            <h1 className="font-display text-2xl font-bold text-slate-50">
+          <div className="mt-10 rounded-2xl border border-[#263449] bg-[#131F32] p-10 text-center">
+            <h1 className="font-display text-2xl font-bold text-[#F8FAFC]">
               Solução não encontrada
             </h1>
-            <p className="mt-2 text-sm text-slate-400">
+            <p className="mt-2 text-sm text-[#94A3B8]">
               A solução solicitada não está disponível ou foi despublicada no painel administrativo.
             </p>
             <button
               type="button"
               onClick={() => onBack()}
-              className="mt-6 rounded-xl bg-[#2563EB] px-5 py-2.5 text-xs font-semibold text-white hover:bg-blue-500 cursor-pointer"
+              className="mt-6 rounded-xl bg-[#2563EB] px-5 py-2.5 text-xs font-semibold text-[#F8FAFC] hover:bg-[#3B82F6] cursor-pointer"
             >
               Retornar ao catálogo
             </button>
@@ -139,9 +139,9 @@ export function SolutionPage({
         ) : (
           <div className="mt-8 space-y-8">
             {/* Main Solution Header Card */}
-            <section className="rounded-2xl border border-white/[0.08] bg-[#17243A] p-6 sm:p-8">
-              <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.08] pb-5">
-                <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
+            <section className="rounded-2xl border border-[#263449] bg-[#131F32] p-6 sm:p-8 shadow-[0_14px_34px_-20px_rgba(0,0,0,0.75)]">
+              <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#263449] pb-5">
+                <div className="flex flex-wrap items-center gap-2 text-xs text-[#94A3B8]">
                   <span className="font-medium text-slate-300">{solution.category_name}</span>
                   <span aria-hidden="true">·</span>
                   <span>{isWindows ? 'Aplicativo Windows' : 'Aplicação online'}</span>
@@ -159,11 +159,11 @@ export function SolutionPage({
 
               <div className="mt-6 flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
                 <div className="flex items-start gap-4">
-                  <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-white/10 bg-[#0B1220] text-[#2563EB]">
+                  <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-[#263449] bg-[#101A2B] text-[#3B82F6]">
                     <IconRenderer name={solution.icon} className="h-7 w-7" />
                   </div>
                   <div>
-                    <h1 className="font-display text-2xl font-bold tracking-tight text-slate-50 sm:text-3xl">
+                    <h1 className="font-display text-2xl font-bold tracking-tight text-[#F8FAFC] sm:text-3xl">
                       {solution.name}
                     </h1>
                     <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-300 sm:text-base">
@@ -178,13 +178,13 @@ export function SolutionPage({
                       href={solution.access_url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-2 rounded-xl bg-[#2563EB] px-5 py-3 text-sm font-semibold text-white hover:bg-blue-500 whitespace-nowrap"
+                      className="inline-flex items-center gap-2 rounded-xl border border-[#3B82F6]/40 bg-gradient-to-b from-[#3B82F6] to-[#2563EB] px-5 py-3 text-sm font-semibold text-[#F8FAFC] hover:brightness-110 whitespace-nowrap"
                     >
                       <span>Acessar sistema</span>
                       <ExternalLink className="w-4 h-4" />
                     </a>
                   ) : (
-                    <span className="inline-block rounded-xl border border-white/12 bg-[#0B1220] px-4 py-2.5 text-xs font-medium text-amber-400">
+                    <span className="inline-block rounded-xl border border-[#263449] bg-[#101A2B] px-4 py-2.5 text-xs font-medium text-amber-400">
                       Endereço de acesso pendente de configuração
                     </span>
                   )}
@@ -202,13 +202,13 @@ export function SolutionPage({
                             ? 'noopener noreferrer'
                             : undefined
                         }
-                        className="inline-flex items-center gap-2 rounded-xl bg-[#2563EB] px-5 py-3 text-sm font-semibold text-white hover:bg-blue-500 whitespace-nowrap"
+                        className="inline-flex items-center gap-2 rounded-xl border border-[#3B82F6]/40 bg-gradient-to-b from-[#3B82F6] to-[#2563EB] px-5 py-3 text-sm font-semibold text-[#F8FAFC] hover:brightness-110 whitespace-nowrap"
                       >
                         <Download className="w-4 h-4" />
                         <span>Baixar instalador</span>
                       </a>
                     ) : (
-                      <span className="inline-block rounded-xl border border-white/12 bg-[#0B1220] px-4 py-2.5 text-xs font-medium text-amber-400">
+                      <span className="inline-block rounded-xl border border-[#263449] bg-[#101A2B] px-4 py-2.5 text-xs font-medium text-amber-400">
                         URL do instalador pendente na hospedagem
                       </span>
                     )
@@ -217,8 +217,8 @@ export function SolutionPage({
               </div>
 
               {solution.long_description && (
-                <div className="mt-6 border-t border-white/[0.08] pt-6">
-                  <h2 className="text-xs font-semibold tracking-wide text-slate-400">
+                <div className="mt-6 border-t border-[#263449] pt-6">
+                  <h2 className="text-xs font-semibold tracking-wide text-[#94A3B8]">
                     Visão Técnica e Operacional
                   </h2>
                   <p className="mt-2 text-sm leading-relaxed text-slate-200">
@@ -229,8 +229,8 @@ export function SolutionPage({
             </section>
 
             {/* Access URL Section */}
-            <section className="rounded-2xl border border-white/[0.08] bg-[#17243A] p-6 sm:p-8">
-              <h2 className="font-display text-lg font-bold text-slate-50">
+            <section className="rounded-2xl border border-[#263449] bg-[#131F32] p-6 sm:p-8">
+              <h2 className="font-display text-lg font-bold text-[#F8FAFC]">
                 Acesso à Aplicação
               </h2>
               <p className="mt-2 font-mono text-xs text-slate-300 break-all">
@@ -242,21 +242,21 @@ export function SolutionPage({
 
             {/* Distribution / Installer Section */}
             {isWindows && (
-              <section className="rounded-2xl border border-white/[0.08] bg-[#17243A] p-6 sm:p-8 space-y-5">
+              <section className="rounded-2xl border border-[#263449] bg-[#131F32] p-6 sm:p-8 space-y-5">
                 <div>
-                  <h2 className="font-display text-lg font-bold text-slate-50">
+                  <h2 className="font-display text-lg font-bold text-[#F8FAFC]">
                     Pacote de Instalação Windows (.exe)
                   </h2>
-                  <p className="mt-1 text-xs text-slate-400">
+                  <p className="mt-1 text-xs text-[#94A3B8]">
                     Metadados e histórico de distribuições armazenadas na hospedagem NORYXEN.
                   </p>
                 </div>
 
                 {latestInstaller ? (
-                  <div className="rounded-xl border border-white/[0.08] bg-[#0B1220] p-5 space-y-4">
+                  <div className="rounded-xl border border-[#263449] bg-[#101A2B] p-5 space-y-4">
                     <div className="flex flex-wrap items-center justify-between gap-4">
                       <div className="min-w-0">
-                        <p className="font-mono text-sm font-semibold text-slate-100 break-all">
+                        <p className="font-mono text-sm font-semibold text-[#F8FAFC] break-all">
                           {latestInstaller.file_name}
                         </p>
                         {latestInstaller.changelog && (
@@ -275,7 +275,7 @@ export function SolutionPage({
                               ? 'noopener noreferrer'
                               : undefined
                           }
-                          className="inline-flex items-center gap-2 rounded-xl bg-[#2563EB] px-4 py-2 text-xs font-semibold text-white hover:bg-blue-500 whitespace-nowrap"
+                          className="inline-flex items-center gap-2 rounded-xl bg-[#2563EB] px-4 py-2 text-xs font-semibold text-[#F8FAFC] hover:bg-[#3B82F6] whitespace-nowrap"
                         >
                           <Download className="w-3.5 h-3.5" />
                           <span>Download v{latestInstaller.version}</span>
@@ -283,17 +283,17 @@ export function SolutionPage({
                       )}
                     </div>
 
-                    <div className="grid grid-cols-1 gap-3 border-t border-white/[0.08] pt-4 text-xs sm:grid-cols-3">
+                    <div className="grid grid-cols-1 gap-3 border-t border-[#263449] pt-4 text-xs sm:grid-cols-3">
                       <div className="text-slate-300">
-                        <span className="text-slate-400">Versão: </span>
+                        <span className="text-[#94A3B8]">Versão: </span>
                         <span className="font-mono tabular-nums">v{latestInstaller.version}</span>
                       </div>
                       <div className="flex items-center gap-2 text-slate-300">
-                        <HardDrive className="w-3.5 h-3.5 text-slate-400" />
+                        <HardDrive className="w-3.5 h-3.5 text-[#94A3B8]" />
                         <span className="tabular-nums">{latestInstaller.file_size}</span>
                       </div>
                       <div className="flex items-center gap-2 text-slate-300">
-                        <Calendar className="w-3.5 h-3.5 text-slate-400" />
+                        <Calendar className="w-3.5 h-3.5 text-[#94A3B8]" />
                         <span className="tabular-nums">
                           {formatDateBr(latestInstaller.release_date)}
                         </span>
@@ -301,15 +301,15 @@ export function SolutionPage({
                     </div>
                   </div>
                 ) : (
-                  <p className="text-xs text-slate-400">
+                  <p className="text-xs text-[#94A3B8]">
                     Nenhum instalador cadastrado para este aplicativo.
                   </p>
                 )}
 
                 {solution.installers.length > 1 && (
                   <div className="space-y-2">
-                    <h3 className="text-xs font-semibold text-slate-400">Versões Anteriores</h3>
-                    <div className="divide-y divide-white/[0.06] rounded-xl border border-white/[0.08] bg-[#0B1220]">
+                    <h3 className="text-xs font-semibold text-[#94A3B8]">Versões Anteriores</h3>
+                    <div className="divide-y divide-[#263449] rounded-xl border border-[#263449] bg-[#101A2B]">
                       {solution.installers.slice(1).map((inst) => (
                         <div
                           key={inst.id}
@@ -318,17 +318,17 @@ export function SolutionPage({
                           <div>
                             <span className="font-mono text-slate-200">{inst.file_name}</span>
                             <span className="mx-2 text-slate-600">·</span>
-                            <span className="font-mono tabular-nums text-slate-400">
+                            <span className="font-mono tabular-nums text-[#94A3B8]">
                               v{inst.version}
                             </span>
                             <span className="mx-2 text-slate-600">·</span>
-                            <span className="tabular-nums text-slate-400">{inst.file_size}</span>
+                            <span className="tabular-nums text-[#94A3B8]">{inst.file_size}</span>
                           </div>
                           {isValidPublicUrl(inst.public_url) ? (
                             <a
                               href={inst.public_url}
                               download={inst.file_name}
-                              className="inline-flex items-center gap-1 text-[#2563EB] hover:text-blue-400 font-medium"
+                              className="inline-flex items-center gap-1 text-[#3B82F6] hover:text-blue-300 font-medium"
                             >
                               <span>Download</span>
                               <ArrowUpRight className="w-3.5 h-3.5" />
@@ -345,27 +345,27 @@ export function SolutionPage({
             )}
 
             {/* Version History */}
-            <section className="rounded-2xl border border-white/[0.08] bg-[#17243A] p-6 sm:p-8">
+            <section className="rounded-2xl border border-[#263449] bg-[#131F32] p-6 sm:p-8">
               <div className="flex items-center gap-2">
-                <History className="w-4 h-4 text-[#2563EB]" />
-                <h2 className="font-display text-lg font-bold text-slate-50">
+                <History className="w-4 h-4 text-[#3B82F6]" />
+                <h2 className="font-display text-lg font-bold text-[#F8FAFC]">
                   Histórico de Versões
                 </h2>
               </div>
 
               {solution.version_history.length === 0 ? (
-                <p className="mt-3 text-xs text-slate-400">
+                <p className="mt-3 text-xs text-[#94A3B8]">
                   Nenhum registro de versão cadastrado até o momento.
                 </p>
               ) : (
-                <div className="mt-4 divide-y divide-white/[0.08] rounded-xl border border-white/[0.08] bg-[#0B1220]">
+                <div className="mt-4 divide-y divide-[#263449] rounded-xl border border-[#263449] bg-[#101A2B]">
                   {solution.version_history.map((entry) => (
                     <div key={entry.id} className="p-4">
                       <div className="flex items-center justify-between gap-3">
-                        <span className="font-mono text-xs font-semibold text-slate-100 tabular-nums">
+                        <span className="font-mono text-xs font-semibold text-[#F8FAFC] tabular-nums">
                           v{entry.version}
                         </span>
-                        <span className="text-xs text-slate-400 tabular-nums">
+                        <span className="text-xs text-[#94A3B8] tabular-nums">
                           {formatDateBr(entry.released_at)}
                         </span>
                       </div>
@@ -382,21 +382,21 @@ export function SolutionPage({
             {(prevSolution || nextSolution) && (
               <nav
                 aria-label="Navegação entre soluções"
-                className="grid grid-cols-1 gap-4 border-t border-white/[0.08] pt-6 sm:grid-cols-2"
+                className="grid grid-cols-1 gap-4 border-t border-[#263449] pt-6 sm:grid-cols-2"
               >
                 {prevSolution ? (
                   <button
                     type="button"
                     onClick={() => onSelectSolution(prevSolution)}
-                    className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.08] bg-[#17243A] p-4 text-left transition-colors hover:border-blue-500/40 cursor-pointer"
+                    className="flex items-center justify-between gap-3 rounded-xl border border-[#263449] bg-[#131F32] p-4 text-left transition-colors hover:border-[#3B82F6]/45 hover:bg-[#192943] cursor-pointer"
                   >
                     <div className="min-w-0">
-                      <p className="text-xs text-slate-400">Solução anterior</p>
-                      <p className="mt-1 font-display text-sm font-semibold text-slate-100 truncate">
+                      <p className="text-xs text-[#94A3B8]">Solução anterior</p>
+                      <p className="mt-1 font-display text-sm font-semibold text-[#F8FAFC] truncate">
                         {prevSolution.name}
                       </p>
                     </div>
-                    <ArrowLeft className="w-4 h-4 shrink-0 text-[#2563EB]" aria-hidden="true" />
+                    <ArrowLeft className="w-4 h-4 shrink-0 text-[#3B82F6]" aria-hidden="true" />
                   </button>
                 ) : (
                   <div />
@@ -406,15 +406,15 @@ export function SolutionPage({
                   <button
                     type="button"
                     onClick={() => onSelectSolution(nextSolution)}
-                    className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.08] bg-[#17243A] p-4 text-left transition-colors hover:border-blue-500/40 cursor-pointer"
+                    className="flex items-center justify-between gap-3 rounded-xl border border-[#263449] bg-[#131F32] p-4 text-left transition-colors hover:border-[#3B82F6]/45 hover:bg-[#192943] cursor-pointer"
                   >
                     <div className="min-w-0">
-                      <p className="text-xs text-slate-400">Próxima solução</p>
-                      <p className="mt-1 font-display text-sm font-semibold text-slate-100 truncate">
+                      <p className="text-xs text-[#94A3B8]">Próxima solução</p>
+                      <p className="mt-1 font-display text-sm font-semibold text-[#F8FAFC] truncate">
                         {nextSolution.name}
                       </p>
                     </div>
-                    <ArrowRight className="w-4 h-4 shrink-0 text-[#2563EB]" aria-hidden="true" />
+                    <ArrowRight className="w-4 h-4 shrink-0 text-[#3B82F6]" aria-hidden="true" />
                   </button>
                 )}
               </nav>
@@ -423,17 +423,17 @@ export function SolutionPage({
         )}
       </main>
 
-      <footer className="border-t border-white/[0.08] bg-[#0B1220]">
-        <div className="mx-auto flex max-w-6xl flex-col gap-4 px-6 py-8 sm:flex-row sm:items-center sm:justify-between">
+      <footer className="border-t border-[#263449] bg-[#101A2B]">
+        <div className="mx-auto flex max-w-6xl flex-col gap-4 px-6 py-7 sm:flex-row sm:items-center sm:justify-between">
           <NoryxenLogo />
           <div className="space-y-1 text-left sm:text-right">
-            <p className="text-xs font-medium text-slate-300">
+            <p className="text-xs font-medium text-[#F8FAFC]/90">
               Desenvolvido por Helton Júlio Santos Manoel
             </p>
-            <p className="text-xs font-medium text-slate-400">
+            <p className="text-xs font-medium text-[#94A3B8]">
               Gerente CDD São Manuel
             </p>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-[#94A3B8]">
               Tecnologia que simplifica. Inteligência que transforma.
             </p>
           </div>

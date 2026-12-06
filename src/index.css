@@ -9,9 +9,21 @@
 @layer base {
   html {
     background-color: #0B1220;
-    color: #F1F5F9;
+    color: #F8FAFC;
     font-family: var(--font-sans);
     scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    background-color: #0B1220;
+    color: #F8FAFC;
+  }
+
+  ::selection {
+    background-color: rgba(37, 99, 235, 0.35);
+    color: #F8FAFC;
   }
 
   h1, h2, h3, h4 {
