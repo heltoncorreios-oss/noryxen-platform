@@ -112,7 +112,7 @@ export function SolutionPage({
           className="inline-flex items-center gap-2 text-sm font-medium text-slate-300 hover:text-white transition-colors cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4 text-[#2563EB]" aria-hidden="true" />
-          <span>Voltar para todas as soluções</span>
+          <span>Voltar</span>
         </button>
 
         {loading ? (
@@ -428,7 +428,10 @@ export function SolutionPage({
           <NoryxenLogo />
           <div className="space-y-1 text-left sm:text-right">
             <p className="text-xs font-medium text-slate-300">
-              Desenvolvido por Helton Júlio Santos Manoel · Gerente CDD São Manuel
+              Desenvolvido por Helton Júlio Santos Manoel
+            </p>
+            <p className="text-xs font-medium text-slate-400">
+              Gerente CDD São Manuel
             </p>
             <p className="text-xs text-slate-400">
               Tecnologia que simplifica. Inteligência que transforma.

@@ -143,7 +143,9 @@ export default function App() {
           if (tab) {
             setPortalTab(tab);
           } else if (portalTab === 'home') {
-            setPortalTab('solutions');
+            setPortalTab(
+              matchedSolution?.category_slug === 'sistemas' ? 'systems' : 'automations'
+            );
           }
           setPortalStatusFilter('all');
           navigateTo({ view: 'public' });

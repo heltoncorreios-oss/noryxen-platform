@@ -42,7 +42,6 @@ export function PublicPortal({
   initialStatusFilter = 'all',
   onClearInitialStatusFilter,
 }: PublicPortalProps) {
-  const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [selectedType, setSelectedType] = useState<'all' | 'online' | 'windows'>('all');
   const [statusFilter, setStatusFilter] = useState<'all' | 'deploying'>(initialStatusFilter);
   const [searchTerm, setSearchTerm] = useState('');
@@ -55,7 +54,6 @@ export function PublicPortal({
     nextTab: PortalTab,
     nextStatusFilter: 'all' | 'deploying' = 'all'
   ) => {
-    setSelectedCategory('all');
     setSelectedType('all');
     setSearchTerm('');
     setStatusFilter(nextStatusFilter);
@@ -85,17 +83,10 @@ export function PublicPortal({
       if (activeTab === 'systems' && sol.category_slug !== 'sistemas') {
         return false;
       }
-      if (
-        activeTab === 'solutions' &&
-        selectedCategory !== 'all' &&
-        sol.category_slug !== selectedCategory
-      ) {
-        return false;
-      }
       if (selectedType !== 'all' && sol.publication_type !== selectedType) {
         return false;
       }
-      if (activeTab === 'solutions' && statusFilter === 'deploying' && sol.status !== 'deploying') {
+      if (statusFilter === 'deploying' && sol.status !== 'deploying') {
         return false;
       }
       if (term) {
@@ -104,7 +95,7 @@ export function PublicPortal({
       }
       return true;
     });
-  }, [solutions, activeTab, selectedCategory, selectedType, statusFilter, searchTerm]);
+  }, [solutions, activeTab, selectedType, statusFilter, searchTerm]);
 
   const catalogHeading = useMemo(() => {
     if (activeTab === 'automations') {
@@ -112,26 +103,18 @@ export function PublicPortal({
         title: automationsCategory?.name || 'Automações',
         subtitle:
           automationsCategory?.description ||
-          'Robôs operacionais e automações dedicadas disponíveis no ecossistema NORYXEN.',
-      };
-    }
-    if (activeTab === 'systems') {
-      return {
-        title: systemsCategory?.name || 'Sistemas',
-        subtitle:
-          systemsCategory?.description ||
-          'Plataformas corporativas e sistemas online para controle operacional e gestão.',
+          'Robôs operacionais e automações dedicadas disponíveis no ecossistema.',
       };
     }
     return {
-      title: 'Ecossistema de Soluções',
+      title: systemsCategory?.name || 'Sistemas',
       subtitle:
-        'Todas as soluções compatíveis publicadas para acesso online ou instalação Windows.',
+        systemsCategory?.description ||
+        'Plataformas corporativas e sistemas online para controle operacional e gestão.',
     };
   }, [activeTab, automationsCategory, systemsCategory]);
 
-  const isCatalogTab =
-    activeTab === 'solutions' || activeTab === 'automations' || activeTab === 'systems';
+  const isCatalogTab = activeTab === 'automations' || activeTab === 'systems';
 
   return (
     <div className="min-h-screen bg-[#0B1220] text-slate-100 flex flex-col">
@@ -188,63 +171,21 @@ export function PublicPortal({
 
             {/* Interactive Filter Controls */}
             <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.08] pb-4">
-              {activeTab === 'solutions' ? (
-                <div className="flex max-w-full flex-wrap items-center gap-1.5 rounded-xl border border-white/[0.08] bg-[#111C2E] p-1">
+              <div className="flex flex-wrap items-center gap-3 text-xs text-slate-400">
+                <span>
+                  Exibindo itens de{' '}
+                  <span className="font-semibold text-slate-200">{catalogHeading.title}</span>
+                </span>
+                {statusFilter === 'deploying' && (
                   <button
                     type="button"
-                    onClick={() => {
-                      setSelectedCategory('all');
-                      setStatusFilter('all');
-                    }}
-                    className={`rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer ${
-                      selectedCategory === 'all' && statusFilter === 'all'
-                        ? 'bg-[#2563EB] text-white'
-                        : 'text-slate-400 hover:text-white'
-                    }`}
+                    onClick={() => setStatusFilter('all')}
+                    className="rounded-lg bg-amber-500/20 px-2.5 py-1 text-xs font-medium text-amber-300 hover:bg-amber-500/30 cursor-pointer"
                   >
-                    Todas ({solutions.length})
+                    Em implantação · Limpar filtro
                   </button>
-                  {categories.map((cat) => (
-                    <button
-                      key={cat.id}
-                      type="button"
-                      onClick={() => {
-                        setSelectedCategory(cat.slug);
-                        setStatusFilter('all');
-                      }}
-                      className={`rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer ${
-                        selectedCategory === cat.slug
-                          ? 'bg-[#2563EB] text-white'
-                          : 'text-slate-400 hover:text-white'
-                      }`}
-                    >
-                      {cat.name}
-                      {typeof cat.published_count === 'number' ? ` (${cat.published_count})` : ''}
-                    </button>
-                  ))}
-                  {indicators.deploying > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSelectedCategory('all');
-                        setStatusFilter((prev) => (prev === 'deploying' ? 'all' : 'deploying'));
-                      }}
-                      className={`rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer ${
-                        statusFilter === 'deploying'
-                          ? 'bg-amber-500/20 text-amber-300'
-                          : 'text-slate-400 hover:text-white'
-                      }`}
-                    >
-                      Em implantação ({indicators.deploying})
-                    </button>
-                  )}
-                </div>
-              ) : (
-                <div className="text-xs text-slate-400">
-                  Exibindo exclusivamente itens da janela{' '}
-                  <span className="font-semibold text-slate-200">{catalogHeading.title}</span>
-                </div>
-              )}
+                )}
+              </div>
 
               <div className="flex max-w-full flex-wrap items-center gap-1.5 rounded-xl border border-white/[0.08] bg-[#111C2E] p-1">
                 <button
@@ -317,7 +258,6 @@ export function PublicPortal({
                 <button
                   type="button"
                   onClick={() => {
-                    setSelectedCategory('all');
                     setSelectedType('all');
                     setStatusFilter('all');
                     setSearchTerm('');
@@ -350,18 +290,19 @@ export function PublicPortal({
             <p className="text-xs text-slate-400">
               Tecnologia que simplifica. Inteligência que transforma.
             </p>
-            <p className="text-xs font-medium text-slate-300">
-              Desenvolvido por Helton Júlio Santos Manoel · Gerente CDD São Manuel
-            </p>
+            <div className="text-xs font-medium text-slate-300 space-y-0.5">
+              <p>Desenvolvido por Helton Júlio Santos Manoel</p>
+              <p className="text-slate-400">Gerente CDD São Manuel</p>
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-5 text-xs text-slate-400">
             <button
               type="button"
-              onClick={() => handleTabSwitch('solutions')}
+              onClick={() => handleTabSwitch('home')}
               className="hover:text-white transition-colors cursor-pointer"
             >
-              Soluções
+              Início
             </button>
             <button
               type="button"

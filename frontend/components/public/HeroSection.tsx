@@ -28,7 +28,7 @@ export function HeroSection({
       label: 'Total de soluções',
       value: indicators.total,
       detail: 'Disponíveis no ecossistema',
-      tab: 'solutions',
+      tab: 'automations',
     },
     {
       label: 'Automações',
@@ -46,7 +46,7 @@ export function HeroSection({
       label: 'Soluções em implantação',
       value: indicators.deploying,
       detail: 'Em fase de publicação assistida',
-      tab: 'solutions',
+      tab: 'systems',
       statusFilter: 'deploying',
     },
   ];
@@ -81,26 +81,17 @@ export function HeroSection({
             <div className="flex flex-wrap items-center gap-4 pt-1">
               <button
                 type="button"
-                onClick={() => onNavigateTab('solutions')}
+                onClick={() => onNavigateTab('automations')}
                 className="inline-flex items-center gap-2.5 rounded-xl bg-[#2563EB] px-5 py-3 text-sm font-semibold text-white transition-colors duration-150 hover:bg-blue-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 whitespace-nowrap shrink-0 cursor-pointer"
               >
-                <span>Explorar soluções</span>
+                <span>Automações</span>
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
               </button>
 
               <button
                 type="button"
-                onClick={() => onNavigateTab('automations')}
-                className="inline-flex items-center gap-2 rounded-xl border border-white/12 bg-[#17243A] px-4 py-3 text-sm font-medium text-slate-200 transition-colors duration-150 hover:border-blue-500/40 hover:text-white whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                <span>Automações</span>
-                <ArrowUpRight className="w-4 h-4 text-[#2563EB]" aria-hidden="true" />
-              </button>
-
-              <button
-                type="button"
                 onClick={() => onNavigateTab('systems')}
-                className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-300 transition-colors duration-150 hover:text-white whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center gap-2 rounded-xl border border-white/12 bg-[#17243A] px-5 py-3 text-sm font-semibold text-slate-100 transition-colors duration-150 hover:border-blue-500/40 hover:text-white whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <span>Sistemas</span>
                 <ArrowUpRight className="w-4 h-4 text-[#2563EB]" aria-hidden="true" />

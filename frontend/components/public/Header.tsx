@@ -12,7 +12,6 @@ interface HeaderProps {
 
 const NAV_TABS: Array<{ id: PortalTab; label: string }> = [
   { id: 'home', label: 'Início' },
-  { id: 'solutions', label: 'Soluções' },
   { id: 'automations', label: 'Automações' },
   { id: 'systems', label: 'Sistemas' },
 ];
