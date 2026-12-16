@@ -12,6 +12,7 @@ import {
   PackageCheck,
   Settings2,
   ShieldCheck,
+  Smartphone,
   Terminal,
   Truck,
   Workflow,
@@ -35,6 +36,7 @@ export const ICON_MAP: Record<string, LucideIcon> = {
   Layers,
   Gauge,
   Settings2,
+  Smartphone,
 };
 
 export const ICON_OPTIONS = Object.keys(ICON_MAP);

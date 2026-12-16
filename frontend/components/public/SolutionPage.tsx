@@ -11,6 +11,8 @@ import {
   FileText,
   HardDrive,
   History,
+  ShieldCheck,
+  Smartphone,
   Wrench,
 } from 'lucide-react';
 import type { PortalTab, Solution, SolutionStatus } from '../../types/index';
@@ -85,9 +87,17 @@ export function SolutionPage({
     : STATUS_META.active;
   const StatusIcon = statusInfo.Icon;
   const isWindows = solution?.publication_type === 'windows';
+  const isAndroid = solution?.publication_type === 'android';
   const latestInstaller = solution?.latest_installer ?? null;
+  const latestApk = solution?.latest_apk ?? null;
   const hasAccessUrl = isValidAccessUrl(solution?.access_url);
   const hasInstallerUrl = isValidPublicUrl(latestInstaller?.public_url);
+  const hasApkUrl = isValidPublicUrl(latestApk?.public_url);
+  const typeLabel = isWindows
+    ? 'Aplicativo Windows'
+    : isAndroid
+    ? 'Aplicativo Android (APK)'
+    : 'Aplicação online';
 
   const currentIdx = allSolutions.findIndex((s) => s.slug === slug);
   const prevSolution = currentIdx > 0 ? allSolutions[currentIdx - 1] : null;
@@ -144,7 +154,13 @@ export function SolutionPage({
                 <div className="flex flex-wrap items-center gap-2 text-xs text-[#94A3B8]">
                   <span className="font-medium text-slate-300">{solution.category_name}</span>
                   <span aria-hidden="true">·</span>
-                  <span>{isWindows ? 'Aplicativo Windows' : 'Aplicação online'}</span>
+                  <span>{typeLabel}</span>
+                  {!isAndroid && latestApk && (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span className="text-emerald-400 font-medium">APK disponível</span>
+                    </>
+                  )}
                   <span aria-hidden="true">·</span>
                   <span className="font-mono tabular-nums text-slate-300">v{solution.version}</span>
                 </div>
@@ -184,9 +200,11 @@ export function SolutionPage({
                       <ExternalLink className="w-4 h-4" />
                     </a>
                   ) : (
-                    <span className="inline-block rounded-xl border border-[#263449] bg-[#101A2B] px-4 py-2.5 text-xs font-medium text-amber-400">
-                      Endereço de acesso pendente de configuração
-                    </span>
+                    !isAndroid && (
+                      <span className="inline-block rounded-xl border border-[#263449] bg-[#101A2B] px-4 py-2.5 text-xs font-medium text-amber-400">
+                        Endereço de acesso pendente de configuração
+                      </span>
+                    )
                   )}
 
                   {isWindows && (
@@ -213,6 +231,31 @@ export function SolutionPage({
                       </span>
                     )
                   )}
+
+                  {hasApkUrl && latestApk ? (
+                    <a
+                      href={latestApk.public_url}
+                      download={latestApk.file_name}
+                      target={latestApk.public_url.startsWith('http') ? '_blank' : undefined}
+                      rel={
+                        latestApk.public_url.startsWith('http') ? 'noopener noreferrer' : undefined
+                      }
+                      className={
+                        hasAccessUrl || isWindows
+                          ? 'inline-flex items-center gap-2 rounded-xl border border-emerald-500/40 bg-[#101A2B] px-4 py-3 text-sm font-semibold text-emerald-300 hover:border-emerald-400 hover:bg-[#192943] whitespace-nowrap'
+                          : 'inline-flex items-center gap-2 rounded-xl border border-[#3B82F6]/40 bg-gradient-to-b from-[#3B82F6] to-[#2563EB] px-5 py-3 text-sm font-semibold text-[#F8FAFC] hover:brightness-110 whitespace-nowrap'
+                      }
+                    >
+                      <Smartphone className="w-4 h-4" />
+                      <span>Baixar APK</span>
+                    </a>
+                  ) : (
+                    isAndroid && (
+                      <span className="inline-block rounded-xl border border-[#263449] bg-[#101A2B] px-4 py-2.5 text-xs font-medium text-amber-400">
+                        Pacote APK pendente de envio na hospedagem
+                      </span>
+                    )
+                  )}
                 </div>
               </div>
 
@@ -229,16 +272,18 @@ export function SolutionPage({
             </section>
 
             {/* Access URL Section */}
-            <section className="rounded-2xl border border-[#263449] bg-[#131F32] p-6 sm:p-8">
-              <h2 className="font-display text-lg font-bold text-[#F8FAFC]">
-                Acesso à Aplicação
-              </h2>
-              <p className="mt-2 font-mono text-xs text-slate-300 break-all">
-                {hasAccessUrl
-                  ? solution.access_url
-                  : 'Endereço de acesso ainda não configurado no painel administrativo.'}
-              </p>
-            </section>
+            {(!isAndroid || hasAccessUrl) && (
+              <section className="rounded-2xl border border-[#263449] bg-[#131F32] p-6 sm:p-8">
+                <h2 className="font-display text-lg font-bold text-[#F8FAFC]">
+                  Acesso à Aplicação
+                </h2>
+                <p className="mt-2 font-mono text-xs text-slate-300 break-all">
+                  {hasAccessUrl
+                    ? solution.access_url
+                    : 'Endereço de acesso ainda não configurado no painel administrativo.'}
+                </p>
+              </section>
+            )}
 
             {/* Distribution / Installer Section */}
             {isWindows && (
@@ -331,6 +376,122 @@ export function SolutionPage({
                               className="inline-flex items-center gap-1 text-[#3B82F6] hover:text-blue-300 font-medium"
                             >
                               <span>Download</span>
+                              <ArrowUpRight className="w-3.5 h-3.5" />
+                            </a>
+                          ) : (
+                            <span className="text-slate-500">URL pendente</span>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </section>
+            )}
+
+            {/* Android APK Distribution Section */}
+            {(isAndroid || (solution.apks && solution.apks.length > 0)) && (
+              <section className="rounded-2xl border border-[#263449] bg-[#131F32] p-6 sm:p-8 space-y-5">
+                <div className="flex items-start gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#263449] bg-[#101A2B] text-emerald-400">
+                    <Smartphone className="w-5 h-5" aria-hidden="true" />
+                  </div>
+                  <div>
+                    <h2 className="font-display text-lg font-bold text-[#F8FAFC]">
+                      Pacote Android (.apk)
+                    </h2>
+                    <p className="mt-1 text-xs text-[#94A3B8]">
+                      Arquivo de instalação Android armazenado no servidor com verificação de integridade.
+                    </p>
+                  </div>
+                </div>
+
+                {latestApk ? (
+                  <div className="rounded-xl border border-[#263449] bg-[#101A2B] p-5 space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-4">
+                      <div className="min-w-0">
+                        <p className="font-mono text-sm font-semibold text-[#F8FAFC] break-all">
+                          {latestApk.file_name}
+                        </p>
+                        {latestApk.changelog && (
+                          <p className="mt-1 text-xs text-slate-300">{latestApk.changelog}</p>
+                        )}
+                      </div>
+                      {hasApkUrl && (
+                        <a
+                          href={latestApk.public_url}
+                          download={latestApk.file_name}
+                          target={latestApk.public_url.startsWith('http') ? '_blank' : undefined}
+                          rel={
+                            latestApk.public_url.startsWith('http')
+                              ? 'noopener noreferrer'
+                              : undefined
+                          }
+                          className="inline-flex items-center gap-2 rounded-xl bg-[#2563EB] px-4 py-2 text-xs font-semibold text-[#F8FAFC] hover:bg-[#3B82F6] whitespace-nowrap"
+                        >
+                          <Download className="w-3.5 h-3.5" />
+                          <span>Download APK v{latestApk.version}</span>
+                        </a>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-3 border-t border-[#263449] pt-4 text-xs sm:grid-cols-3">
+                      <div className="text-slate-300">
+                        <span className="text-[#94A3B8]">Versão: </span>
+                        <span className="font-mono tabular-nums">v{latestApk.version}</span>
+                      </div>
+                      <div className="flex items-center gap-2 text-slate-300">
+                        <HardDrive className="w-3.5 h-3.5 text-[#94A3B8]" />
+                        <span className="tabular-nums">{latestApk.file_size}</span>
+                      </div>
+                      <div className="flex items-center gap-2 text-slate-300">
+                        <Calendar className="w-3.5 h-3.5 text-[#94A3B8]" />
+                        <span className="tabular-nums">{formatDateBr(latestApk.release_date)}</span>
+                      </div>
+                    </div>
+
+                    {latestApk.checksum_sha256 && (
+                      <div className="flex items-start gap-2 border-t border-[#263449] pt-3 text-[11px] text-[#94A3B8]">
+                        <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
+                        <span className="font-mono break-all">
+                          SHA-256: {latestApk.checksum_sha256}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <p className="text-xs text-[#94A3B8]">
+                    Nenhum arquivo APK enviado para este aplicativo até o momento.
+                  </p>
+                )}
+
+                {solution.apks && solution.apks.length > 1 && (
+                  <div className="space-y-2">
+                    <h3 className="text-xs font-semibold text-[#94A3B8]">
+                      Versões Anteriores (.apk)
+                    </h3>
+                    <div className="divide-y divide-[#263449] rounded-xl border border-[#263449] bg-[#101A2B]">
+                      {solution.apks.slice(1).map((apk) => (
+                        <div
+                          key={apk.id}
+                          className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-xs"
+                        >
+                          <div>
+                            <span className="font-mono text-slate-200">{apk.file_name}</span>
+                            <span className="mx-2 text-slate-600">·</span>
+                            <span className="font-mono tabular-nums text-[#94A3B8]">
+                              v{apk.version}
+                            </span>
+                            <span className="mx-2 text-slate-600">·</span>
+                            <span className="tabular-nums text-[#94A3B8]">{apk.file_size}</span>
+                          </div>
+                          {isValidPublicUrl(apk.public_url) ? (
+                            <a
+                              href={apk.public_url}
+                              download={apk.file_name}
+                              className="inline-flex items-center gap-1 text-emerald-400 hover:text-emerald-300 font-medium"
+                            >
+                              <span>Download APK</span>
                               <ArrowUpRight className="w-3.5 h-3.5" />
                             </a>
                           ) : (

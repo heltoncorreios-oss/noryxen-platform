@@ -223,6 +223,7 @@ export async function createInstallerRelease(
   token: string,
   solutionId: number,
   payload: {
+    platform?: 'windows' | 'android';
     file_name: string;
     version: string;
     file_size: string;
@@ -231,6 +232,7 @@ export async function createInstallerRelease(
     changelog: string;
     checksum_sha256?: string;
     is_latest?: boolean;
+    update_solution_version?: boolean;
   }
 ): Promise<{ installer: Installer }> {
   return request(
@@ -240,10 +242,49 @@ export async function createInstallerRelease(
   );
 }
 
+export async function uploadApkFile(
+  token: string,
+  solutionId: number,
+  file: File,
+  meta: {
+    version: string;
+    release_date: string;
+    changelog?: string;
+    is_latest?: boolean;
+    update_solution_version?: boolean;
+  }
+): Promise<{ installer: Installer }> {
+  const response = await fetch(`/api/admin/solutions/${solutionId}/apks/upload`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/vnd.android.package-archive',
+      'X-Apk-Filename': encodeURIComponent(file.name),
+      'X-Apk-Version': encodeURIComponent(meta.version),
+      'X-Apk-Release-Date': encodeURIComponent(meta.release_date),
+      'X-Apk-Changelog': encodeURIComponent(meta.changelog || ''),
+      'X-Apk-Is-Latest': meta.is_latest === false ? 'false' : 'true',
+      'X-Apk-Update-Solution-Version': meta.update_solution_version ? 'true' : 'false',
+    },
+    body: file,
+  });
+
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new ApiError(
+      typeof data?.error === 'string' ? data.error : 'Falha ao enviar o arquivo APK.',
+      response.status
+    );
+  }
+
+  return data as { installer: Installer };
+}
+
 export async function updateInstaller(
   token: string,
   installerId: number,
   payload: {
+    platform?: 'windows' | 'android';
     file_name: string;
     version: string;
     file_size: string;

@@ -23,7 +23,10 @@ export function createBackendApp() {
     if (requestOrigin && allowedOrigins.includes(requestOrigin)) {
       res.setHeader('Access-Control-Allow-Origin', requestOrigin);
       res.setHeader('Vary', 'Origin');
-      res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+      res.setHeader(
+        'Access-Control-Allow-Headers',
+        'Content-Type, Authorization, X-Apk-Filename, X-Apk-Version, X-Apk-Release-Date, X-Apk-Changelog, X-Apk-Is-Latest, X-Apk-Update-Solution-Version'
+      );
       res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
     }
 
@@ -37,11 +40,15 @@ export function createBackendApp() {
 
   app.use(express.json({ limit: '1mb' }));
 
-  // Serve real installer binaries placed in public/downloads on Hostinger safely
+  // Serve real installer binaries (.exe and .apk) placed in public/downloads safely
   const appRoot = process.env.NORYXEN_APP_ROOT || process.cwd();
   const downloadsDir = path.resolve(appRoot, 'public', 'downloads');
+  const apksDir = path.resolve(downloadsDir, 'apks');
   if (!fs.existsSync(downloadsDir)) {
     fs.mkdirSync(downloadsDir, { recursive: true });
+  }
+  if (!fs.existsSync(apksDir)) {
+    fs.mkdirSync(apksDir, { recursive: true });
   }
 
   app.get('/downloads/*', (req: Request, res: Response) => {
@@ -64,9 +71,13 @@ export function createBackendApp() {
 
     if (!fs.existsSync(resolvedPath) || !fs.statSync(resolvedPath).isFile()) {
       res.status(404).json({
-        error: 'Instalador ainda não publicado neste diretório. Faça o upload do arquivo na hospedagem Hostinger.',
+        error: 'Arquivo ainda não publicado neste diretório.',
       });
       return;
+    }
+
+    if (resolvedPath.toLowerCase().endsWith('.apk')) {
+      res.type('application/vnd.android.package-archive');
     }
 
     res.download(resolvedPath);

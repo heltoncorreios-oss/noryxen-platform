@@ -22,7 +22,7 @@ interface SolutionRow extends Record<string, unknown> {
   icon: string;
   description: string;
   long_description: string | null;
-  publication_type: 'online' | 'windows';
+  publication_type: 'online' | 'windows' | 'android';
   status: 'active' | 'deploying' | 'maintenance' | 'draft';
   version: string;
   access_url: string | null;
@@ -36,6 +36,7 @@ interface SolutionRow extends Record<string, unknown> {
 interface InstallerRow extends Record<string, unknown> {
   id: number;
   solution_id: number;
+  platform: 'windows' | 'android';
   file_name: string;
   version: string;
   file_size: string;
@@ -61,23 +62,28 @@ async function hydrateSolutions(rows: SolutionRow[]) {
   if (rows.length === 0) return [];
 
   const installers = await query<InstallerRow>(
-    'SELECT id, solution_id, file_name, version, file_size, release_date, public_url, changelog, checksum_sha256, is_latest, created_at, updated_at FROM installers ORDER BY is_latest DESC, release_date DESC, id DESC'
+    'SELECT id, solution_id, platform, file_name, version, file_size, release_date, public_url, changelog, checksum_sha256, is_latest, created_at, updated_at FROM installers ORDER BY is_latest DESC, release_date DESC, id DESC'
   );
   const history = await query<VersionHistoryRow>(
     'SELECT id, solution_id, installer_id, version, release_notes, released_at FROM version_history ORDER BY released_at DESC, id DESC'
   );
 
-  const installerBySolution = new Map<number, InstallerRow[]>();
+  const windowsBySolution = new Map<number, InstallerRow[]>();
+  const androidBySolution = new Map<number, InstallerRow[]>();
   for (const inst of installers) {
     const solId = Number(inst.solution_id);
-    const list = installerBySolution.get(solId) ?? [];
-    list.push({
+    const platform = inst.platform === 'android' ? 'android' : 'windows';
+    const normalized: InstallerRow = {
       ...inst,
       id: Number(inst.id),
       solution_id: solId,
+      platform,
       is_latest: Number(inst.is_latest),
-    });
-    installerBySolution.set(solId, list);
+    };
+    const targetMap = platform === 'android' ? androidBySolution : windowsBySolution;
+    const list = targetMap.get(solId) ?? [];
+    list.push(normalized);
+    targetMap.set(solId, list);
   }
 
   const historyBySolution = new Map<number, VersionHistoryRow[]>();
@@ -95,9 +101,13 @@ async function hydrateSolutions(rows: SolutionRow[]) {
 
   return rows.map((row) => {
     const solId = Number(row.id);
-    const solInstallers = installerBySolution.get(solId) ?? [];
+    const solInstallers = windowsBySolution.get(solId) ?? [];
     const latestInstaller =
       solInstallers.find((i) => Number(i.is_latest) === 1) ?? solInstallers[0] ?? null;
+
+    const solApks = androidBySolution.get(solId) ?? [];
+    const latestApk =
+      solApks.find((i) => Number(i.is_latest) === 1) ?? solApks[0] ?? null;
 
     return {
       id: solId,
@@ -120,6 +130,8 @@ async function hydrateSolutions(rows: SolutionRow[]) {
       updated_at: String(row.updated_at),
       latest_installer: latestInstaller,
       installers: solInstallers,
+      latest_apk: latestApk,
+      apks: solApks,
       version_history: historyBySolution.get(solId) ?? [],
     };
   });
@@ -166,8 +178,12 @@ export async function getPublicSolutions(req: Request, res: Response): Promise<v
       if (categoryFilter && categoryFilter !== 'all' && sol.category_slug !== categoryFilter) {
         return false;
       }
-      if (typeFilter && typeFilter !== 'all' && sol.publication_type !== typeFilter) {
-        return false;
+      if (typeFilter && typeFilter !== 'all') {
+        if (typeFilter === 'android') {
+          if (sol.publication_type !== 'android' && !sol.latest_apk) return false;
+        } else if (sol.publication_type !== typeFilter) {
+          return false;
+        }
       }
       if (searchFilter) {
         const haystack = `${sol.name} ${sol.description} ${sol.category_name} ${sol.version}`.toLowerCase();
@@ -250,7 +266,10 @@ export async function createSolution(req: AuthenticatedRequest, res: Response): 
     const description = sanitizeText(req.body?.description, 320);
     const longDescription = sanitizeText(req.body?.long_description, 3000);
     const categoryId = Number(req.body?.category_id);
-    const publicationType = sanitizeText(req.body?.publication_type, 20) as 'online' | 'windows';
+    const publicationType = sanitizeText(req.body?.publication_type, 20) as
+      | 'online'
+      | 'windows'
+      | 'android';
     const status = sanitizeText(req.body?.status, 20) as
       | 'active'
       | 'deploying'
@@ -292,6 +311,7 @@ export async function createSolution(req: AuthenticatedRequest, res: Response): 
     }
 
     let installerPayload: {
+      platform: 'windows' | 'android';
       fileName: string;
       fileSize: string;
       releaseDate: string;
@@ -300,7 +320,7 @@ export async function createSolution(req: AuthenticatedRequest, res: Response): 
       checksum: string;
     } | null = null;
 
-    if (publicationType === 'windows' && req.body?.installer?.file_name) {
+    if ((publicationType === 'windows' || publicationType === 'android') && req.body?.installer?.file_name) {
       const instUrlCheck = validateSafeUrl(req.body.installer.public_url);
       if (!instUrlCheck.valid) {
         res.status(400).json({ error: instUrlCheck.error });
@@ -312,6 +332,7 @@ export async function createSolution(req: AuthenticatedRequest, res: Response): 
         return;
       }
       installerPayload = {
+        platform: publicationType === 'android' ? 'android' : 'windows',
         fileName: sanitizeText(req.body.installer.file_name, 255),
         fileSize: sanitizeText(req.body.installer.file_size, 40) || 'N/D',
         releaseDate: dateCheck.value,
@@ -367,10 +388,11 @@ export async function createSolution(req: AuthenticatedRequest, res: Response): 
     if (installerPayload) {
       const instRes = await execute(
         `INSERT INTO installers
-          (solution_id, file_name, version, file_size, release_date, public_url, changelog, checksum_sha256, is_latest)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)`,
+          (solution_id, platform, file_name, version, file_size, release_date, public_url, changelog, checksum_sha256, is_latest)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`,
         [
           newSolutionId,
+          installerPayload.platform,
           installerPayload.fileName,
           version,
           installerPayload.fileSize,
@@ -437,7 +459,10 @@ export async function updateSolution(req: AuthenticatedRequest, res: Response): 
     const description = sanitizeText(req.body?.description, 320);
     const longDescription = sanitizeText(req.body?.long_description, 3000);
     const categoryId = Number(req.body?.category_id);
-    const publicationType = sanitizeText(req.body?.publication_type, 20) as 'online' | 'windows';
+    const publicationType = sanitizeText(req.body?.publication_type, 20) as
+      | 'online'
+      | 'windows'
+      | 'android';
     const status = sanitizeText(req.body?.status, 20) as
       | 'active'
       | 'deploying'

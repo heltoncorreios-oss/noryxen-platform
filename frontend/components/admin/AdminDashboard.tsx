@@ -29,6 +29,7 @@ import {
   updateCategory,
   updateInstallerUrl,
   updateSolution,
+  uploadApkFile,
 } from '../../services/api';
 import { IconRenderer } from '../common/IconRenderer';
 import { NoryxenLogo } from '../common/NoryxenLogo';
@@ -152,6 +153,13 @@ export function AdminDashboard({
     [solutions]
   );
 
+  const apkSolutions = useMemo(
+    () => solutions.filter((s) => s.publication_type === 'android' || Boolean(s.latest_apk)),
+    [solutions]
+  );
+
+  const [selectedApkSolutionId, setSelectedApkSolutionId] = useState<string>('');
+
   const handleSaveSolution = async (
     payload: Record<string, unknown>,
     existingId?: number,
@@ -159,7 +167,16 @@ export function AdminDashboard({
   ) => {
     if (existingId) {
       await updateSolution(token, existingId, payload);
-      if (installerAction?.mode === 'update-url' && installerAction.installerId) {
+      if (installerAction?.mode === 'upload-apk' && installerAction.apkFile) {
+        await uploadApkFile(token, existingId, installerAction.apkFile, {
+          version: installerAction.file_size || String(payload.version || '1.0.0'),
+          release_date:
+            installerAction.release_date || new Date().toISOString().slice(0, 10),
+          changelog: installerAction.changelog || '',
+          is_latest: true,
+          update_solution_version: payload.publication_type === 'android',
+        });
+      } else if (installerAction?.mode === 'update-url' && installerAction.installerId) {
         await updateInstallerUrl(
           token,
           installerAction.installerId,
@@ -167,6 +184,7 @@ export function AdminDashboard({
         );
       } else if (installerAction?.mode === 'create' && installerAction.file_name) {
         await createInstallerRelease(token, existingId, {
+          platform: 'windows',
           file_name: installerAction.file_name,
           version: String(payload.version || '1.0.0'),
           file_size: installerAction.file_size || 'N/D',
@@ -179,7 +197,21 @@ export function AdminDashboard({
       }
       setToast({ type: 'ok', text: 'Solução atualizada com sucesso.' });
     } else {
-      await createSolution(token, payload);
+      const createdRes = await createSolution(token, payload);
+      if (
+        installerAction?.mode === 'upload-apk' &&
+        installerAction.apkFile &&
+        createdRes.solution?.id
+      ) {
+        await uploadApkFile(token, createdRes.solution.id, installerAction.apkFile, {
+          version: installerAction.file_size || String(payload.version || '1.0.0'),
+          release_date:
+            installerAction.release_date || new Date().toISOString().slice(0, 10),
+          changelog: installerAction.changelog || '',
+          is_latest: true,
+          update_solution_version: payload.publication_type === 'android',
+        });
+      }
       setToast({ type: 'ok', text: 'Nova solução cadastrada com sucesso.' });
     }
     await refreshAll();
@@ -306,7 +338,7 @@ export function AdminDashboard({
 
   const navItems: Array<{ id: AdminTab; label: string; Icon: typeof Layers }> = [
     { id: 'solutions', label: 'Soluções', Icon: Layers },
-    { id: 'installers', label: 'Instaladores EXE', Icon: HardDriveDownload },
+    { id: 'installers', label: 'Instaladores & APKs', Icon: HardDriveDownload },
     { id: 'categories', label: 'Categorias', Icon: FolderKanban },
     { id: 'security', label: 'Segurança', Icon: Shield },
   ];
@@ -494,12 +526,19 @@ export function AdminDashboard({
                               <p className="text-[11px] text-slate-400 truncate max-w-[280px]">
                                 {sol.publication_type === 'online'
                                   ? sol.access_url || 'Endereço de acesso pendente'
+                                  : sol.publication_type === 'android'
+                                  ? sol.latest_apk?.public_url || 'Pacote APK pendente'
                                   : sol.latest_installer?.public_url ||
                                     'Caminho de download .exe pendente'}
                               </p>
-                              {sol.publication_type === 'windows' && sol.access_url && (
+                              {sol.publication_type !== 'online' && sol.access_url && (
                                 <p className="text-[11px] text-blue-300/90 truncate max-w-[280px]">
                                   Acesso: {sol.access_url}
+                                </p>
+                              )}
+                              {sol.publication_type !== 'android' && sol.latest_apk && (
+                                <p className="text-[11px] text-emerald-300/90 truncate max-w-[280px]">
+                                  APK: {sol.latest_apk.file_name} (v{sol.latest_apk.version})
                                 </p>
                               )}
                             </div>
@@ -507,7 +546,12 @@ export function AdminDashboard({
                         </td>
                         <td className="px-4 py-3.5 text-slate-300">{sol.category_name}</td>
                         <td className="px-4 py-3.5 text-slate-300">
-                          {sol.publication_type === 'windows' ? 'Windows EXE' : 'Online'}
+                          {sol.publication_type === 'windows'
+                            ? 'Windows EXE'
+                            : sol.publication_type === 'android'
+                            ? 'Android APK'
+                            : 'Online'}
+                          {sol.publication_type !== 'android' && sol.latest_apk ? ' + APK' : ''}
                         </td>
                         <td className="px-4 py-3.5 font-mono tabular-nums text-slate-200">
                           v{sol.version}
@@ -548,11 +592,11 @@ export function AdminDashboard({
                             <button
                               type="button"
                               onClick={() => setInstallerTargetId(sol.id)}
-                              title="Versões e instaladores"
+                              title="Versões, instaladores e APKs"
                               className="inline-flex items-center gap-1 rounded-lg border border-white/10 px-2.5 py-1.5 text-slate-200 hover:border-blue-500/40 cursor-pointer"
                             >
                               <Package className="w-3.5 h-3.5 text-[#2563EB]" />
-                              <span>Versões</span>
+                              <span>Versões / APK</span>
                             </button>
                             <button
                               type="button"
@@ -599,16 +643,112 @@ export function AdminDashboard({
               </div>
             </section>
           ) : activeTab === 'installers' ? (
-            <section className="space-y-5">
+            <section className="space-y-6">
+              {/* Android APK Storage Section */}
+              <div className="rounded-2xl border border-white/[0.08] bg-[#17243A] p-5 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <div>
+                    <h2 className="font-display text-base font-bold text-slate-100">
+                      Armazenamento de APKs Android (.apk)
+                    </h2>
+                    <p className="mt-1 text-xs leading-relaxed text-slate-300">
+                      Envie e armazene arquivos <code className="font-mono text-blue-300">.apk</code>{' '}
+                      diretamente para qualquer aplicativo (online, Windows ou Android). Os pacotes
+                      ficam armazenados em <code className="font-mono text-blue-300">public/downloads/apks/</code>{' '}
+                      com verificação de integridade SHA-256.
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <select
+                      value={selectedApkSolutionId}
+                      onChange={(e) => setSelectedApkSolutionId(e.target.value)}
+                      aria-label="Selecionar aplicativo para armazenar APK"
+                      className="rounded-xl border border-white/12 bg-[#0B1220] px-3 py-2 text-xs text-slate-100 focus:border-[#2563EB] focus:outline-none"
+                    >
+                      <option value="">Selecionar aplicativo...</option>
+                      {solutions.map((s) => (
+                        <option key={s.id} value={String(s.id)}>
+                          {s.name} ({s.category_name})
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      disabled={!selectedApkSolutionId}
+                      onClick={() => {
+                        const id = Number(selectedApkSolutionId);
+                        if (id > 0) setInstallerTargetId(id);
+                      }}
+                      className="rounded-xl bg-[#2563EB] px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-500 disabled:opacity-50 cursor-pointer"
+                    >
+                      Enviar / Gerenciar APK
+                    </button>
+                  </div>
+                </div>
+
+                <div className="overflow-x-auto rounded-xl border border-white/[0.08] bg-[#111C2E]">
+                  <table className="w-full min-w-[760px] text-left text-xs">
+                    <thead>
+                      <tr className="border-b border-white/[0.08] text-slate-400">
+                        <th className="px-4 py-3 font-medium">Aplicativo</th>
+                        <th className="px-4 py-3 font-medium">Arquivo APK</th>
+                        <th className="px-4 py-3 font-medium">Versão APK</th>
+                        <th className="px-4 py-3 font-medium">Tamanho</th>
+                        <th className="px-4 py-3 font-medium">Armazenamento / URL</th>
+                        <th className="px-4 py-3 font-medium text-right">Gerenciar</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-white/[0.06]">
+                      {apkSolutions.length === 0 ? (
+                        <tr>
+                          <td colSpan={6} className="px-4 py-6 text-center text-slate-400">
+                            Nenhum APK armazenado ainda. Selecione um aplicativo acima e clique em{' '}
+                            <strong>Enviar / Gerenciar APK</strong>.
+                          </td>
+                        </tr>
+                      ) : (
+                        apkSolutions.map((sol) => (
+                          <tr key={sol.id} className="hover:bg-white/[0.02]">
+                            <td className="px-4 py-3 font-semibold text-slate-100">{sol.name}</td>
+                            <td className="px-4 py-3 font-mono text-slate-300">
+                              {sol.latest_apk?.file_name || '—'}
+                            </td>
+                            <td className="px-4 py-3 font-mono tabular-nums text-slate-200">
+                              {sol.latest_apk ? `v${sol.latest_apk.version}` : '—'}
+                            </td>
+                            <td className="px-4 py-3 tabular-nums text-slate-300">
+                              {sol.latest_apk?.file_size || '—'}
+                            </td>
+                            <td className="px-4 py-3 font-mono text-slate-400 max-w-[240px] truncate">
+                              {sol.latest_apk?.public_url || 'Aguardando envio do APK'}
+                            </td>
+                            <td className="px-4 py-3 text-right">
+                              <button
+                                type="button"
+                                onClick={() => setInstallerTargetId(sol.id)}
+                                className="rounded-lg bg-[#2563EB] px-3 py-1.5 font-semibold text-white hover:bg-blue-500 cursor-pointer"
+                              >
+                                Gerenciar APKs ({sol.apks.length})
+                              </button>
+                            </td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              {/* Windows .exe Section */}
               <div className="rounded-2xl border border-white/[0.08] bg-[#17243A] p-5">
                 <h2 className="font-display text-base font-bold text-slate-100">
-                  Armazenamento de Executáveis na Hostinger
+                  Armazenamento de Executáveis Windows (.exe)
                 </h2>
                 <p className="mt-1.5 text-xs leading-relaxed text-slate-300">
-                  Os arquivos <code className="font-mono text-blue-300">.exe</code> não são gravados
-                  no banco MySQL. Envie o instalador para o diretório{' '}
-                  <code className="font-mono text-blue-300">public/downloads/</code> na hospedagem
-                  Hostinger (ou subdomínio dedicado) e registre abaixo o caminho público{' '}
+                  Envie o instalador para o diretório{' '}
+                  <code className="font-mono text-blue-300">public/downloads/</code> e registre
+                  abaixo o caminho público{' '}
                   <code className="font-mono text-blue-300">/downloads/nome-do-arquivo.exe</code>.
                 </p>
               </div>

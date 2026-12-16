@@ -11,6 +11,7 @@ import {
   deleteInstaller,
   updateInstaller,
   updateInstallerUrl,
+  uploadApkRelease,
 } from '../controllers/installerController.ts';
 import {
   createSolution,
@@ -40,8 +41,9 @@ router.post('/categories', createCategory);
 router.put('/categories/:id', updateCategory);
 router.delete('/categories/:id', deleteCategory);
 
-// Installers & version history
+// Installers, APKs & version history
 router.post('/solutions/:id/installers', createInstallerRelease);
+router.post('/solutions/:id/apks/upload', uploadApkRelease);
 router.put('/installers/:installerId', updateInstaller);
 router.patch('/installers/:installerId/url', updateInstallerUrl);
 router.delete('/installers/:installerId', deleteInstaller);

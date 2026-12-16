@@ -1,10 +1,12 @@
-export type PublicationType = 'online' | 'windows';
+export type PublicationType = 'online' | 'windows' | 'android';
+export type InstallerPlatform = 'windows' | 'android';
 export type SolutionStatus = 'active' | 'deploying' | 'maintenance' | 'draft';
 export type PortalTab = 'home' | 'automations' | 'systems';
 
 export interface Installer {
   id: number;
   solution_id: number;
+  platform?: InstallerPlatform;
   file_name: string;
   version: string;
   file_size: string;
@@ -47,6 +49,8 @@ export interface Solution {
   updated_at: string;
   latest_installer: Installer | null;
   installers: Installer[];
+  latest_apk: Installer | null;
+  apks: Installer[];
   version_history: VersionHistoryEntry[];
 }
 

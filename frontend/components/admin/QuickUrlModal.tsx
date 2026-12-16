@@ -21,10 +21,14 @@ export function QuickUrlModal({
   onRefresh,
 }: QuickUrlModalProps) {
   const isWindows = solution.publication_type === 'windows';
+  const isAndroid = solution.publication_type === 'android';
   const latestInstaller = solution.latest_installer;
+  const latestApk = solution.latest_apk;
+  const showApkBlock = isAndroid || Boolean(latestApk);
 
   const [accessUrl, setAccessUrl] = useState(solution.access_url ?? '');
   const [exeUrl, setExeUrl] = useState(latestInstaller?.public_url ?? '');
+  const [apkUrl, setApkUrl] = useState(latestApk?.public_url ?? '');
 
   // Fallback fields only when a Windows solution has no installer record yet
   const [newFileName, setNewFileName] = useState('');
@@ -35,22 +39,24 @@ export function QuickUrlModal({
 
   const [savingAccess, setSavingAccess] = useState(false);
   const [savingExe, setSavingExe] = useState(false);
+  const [savingApk, setSavingApk] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
   useEffect(() => {
     setAccessUrl(solution.access_url ?? '');
     setExeUrl(solution.latest_installer?.public_url ?? '');
+    setApkUrl(solution.latest_apk?.public_url ?? '');
   }, [solution]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !savingAccess && !savingExe) {
+      if (e.key === 'Escape' && !savingAccess && !savingExe && !savingApk) {
         onClose();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onClose, savingAccess, savingExe]);
+  }, [onClose, savingAccess, savingExe, savingApk]);
 
   const handleSaveAccessUrl = async (e: FormEvent) => {
     e.preventDefault();
@@ -109,6 +115,7 @@ export function QuickUrlModal({
         });
       } else {
         await createInstallerRelease(token, solution.id, {
+          platform: 'windows',
           file_name: newFileName.trim(),
           version: solution.version,
           file_size: newFileSize.trim() || 'N/D',
@@ -154,6 +161,30 @@ export function QuickUrlModal({
     }
   };
 
+  const handleSaveApkUrl = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!latestApk) return;
+    setFeedback(null);
+    setSavingApk(true);
+    try {
+      await updateInstallerUrl(token, latestApk.id, apkUrl.trim());
+      await onRefresh();
+      setFeedback({
+        type: 'ok',
+        text: apkUrl.trim()
+          ? 'URL do pacote APK salva com sucesso.'
+          : 'URL do pacote APK removida.',
+      });
+    } catch (err) {
+      setFeedback({
+        type: 'err',
+        text: err instanceof Error ? err.message : 'Falha ao salvar URL do APK.',
+      });
+    } finally {
+      setSavingApk(false);
+    }
+  };
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
@@ -165,8 +196,13 @@ export function QuickUrlModal({
         <div className="flex items-start justify-between gap-4 border-b border-white/[0.08] pb-4">
           <div>
             <p className="text-xs text-slate-400">
-              {solution.category_name} · {isWindows ? 'Aplicativo Windows (.exe)' : 'Aplicação online'} ·{' '}
-              <span className="font-mono">v{solution.version}</span>
+              {solution.category_name} ·{' '}
+              {isWindows
+                ? 'Aplicativo Windows (.exe)'
+                : isAndroid
+                ? 'Aplicativo Android (.apk)'
+                : 'Aplicação online'}{' '}
+              · <span className="font-mono">v{solution.version}</span>
             </p>
             <h2 id="quick-url-title" className="mt-1 font-display text-xl font-bold text-slate-50">
               Endereços de {solution.name}
@@ -202,6 +238,43 @@ export function QuickUrlModal({
         )}
 
         <div className="mt-6 space-y-6">
+          {showApkBlock && latestApk && (
+            <form
+              onSubmit={handleSaveApkUrl}
+              className="rounded-xl border border-white/[0.08] bg-[#17243A] p-5 space-y-4"
+            >
+              <div className="flex items-center gap-2 text-sm font-semibold text-slate-100">
+                <Download className="w-4 h-4 text-[#3B82F6]" aria-hidden="true" />
+                <span>URL ou caminho do pacote Android (.apk)</span>
+              </div>
+              <p className="text-xs text-slate-300">
+                APK principal:{' '}
+                <span className="font-mono font-semibold text-slate-100">
+                  {latestApk.file_name}
+                </span>{' '}
+                <span className="text-slate-400">
+                  (v{latestApk.version} · {latestApk.file_size})
+                </span>
+              </p>
+              <input
+                type="text"
+                value={apkUrl}
+                onChange={(e) => setApkUrl(e.target.value)}
+                placeholder="/downloads/apks/app.apk ou https://..."
+                className="w-full rounded-xl border border-white/12 bg-[#0B1220] px-3.5 py-2.5 font-mono text-xs text-slate-100 placeholder:text-slate-500 focus:border-[#2563EB] focus:outline-none"
+              />
+              <div className="flex justify-end">
+                <button
+                  type="submit"
+                  disabled={savingApk}
+                  className="rounded-xl bg-[#2563EB] px-4 py-2 text-xs font-semibold text-white hover:bg-blue-500 disabled:opacity-60 cursor-pointer"
+                >
+                  {savingApk ? 'Salvando...' : 'Salvar URL do APK'}
+                </button>
+              </div>
+            </form>
+          )}
+
           {isWindows && (
             <form
               onSubmit={handleSaveExeUrl}

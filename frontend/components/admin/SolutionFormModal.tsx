@@ -9,13 +9,14 @@ import type {
 import { ICON_OPTIONS, IconRenderer } from '../common/IconRenderer';
 
 export interface SolutionInstallerFormAction {
-  mode: 'update-url' | 'create';
+  mode: 'update-url' | 'create' | 'upload-apk';
   installerId?: number;
   public_url: string;
   file_name?: string;
   file_size?: string;
   release_date?: string;
   changelog?: string;
+  apkFile?: File;
 }
 
 interface SolutionFormModalProps {
@@ -70,6 +71,13 @@ export function SolutionFormModal({
   );
   const [instChangelog, setInstChangelog] = useState('');
 
+  // Optional APK upload for any application (Android-only or companion APK)
+  const [apkFile, setApkFile] = useState<File | null>(null);
+  const [apkVersion, setApkVersion] = useState(
+    solution?.latest_apk?.version ?? solution?.version ?? '1.0.0'
+  );
+  const [apkPublicUrl, setApkPublicUrl] = useState(solution?.latest_apk?.public_url ?? '');
+
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -100,6 +108,11 @@ export function SolutionFormModal({
       return;
     }
 
+    if (apkFile && !apkFile.name.toLowerCase().endsWith('.apk')) {
+      setError('Apenas arquivos com extensão .apk são permitidos no envio de APK.');
+      return;
+    }
+
     setSaving(true);
 
     try {
@@ -120,7 +133,16 @@ export function SolutionFormModal({
 
       let installerAction: SolutionInstallerFormAction | undefined;
 
-      if (!isEditing && publicationType === 'windows' && instFileName.trim()) {
+      if (apkFile) {
+        installerAction = {
+          mode: 'upload-apk',
+          public_url: '',
+          file_name: apkFile.name,
+          release_date: new Date().toISOString().slice(0, 10),
+          changelog: releaseNotes.trim(),
+          apkFile,
+        };
+      } else if (!isEditing && publicationType === 'windows' && instFileName.trim()) {
         payload.installer = {
           file_name: instFileName.trim(),
           file_size: instFileSize.trim() || 'N/D',
@@ -149,6 +171,23 @@ export function SolutionFormModal({
             changelog: instChangelog.trim(),
           };
         }
+      } else if (isEditing && solution?.latest_apk) {
+        const currentApkUrl = (solution.latest_apk.public_url ?? '').trim();
+        const nextApkUrl = apkPublicUrl.trim();
+        if (nextApkUrl !== currentApkUrl) {
+          installerAction = {
+            mode: 'update-url',
+            installerId: solution.latest_apk.id,
+            public_url: nextApkUrl,
+          };
+        }
+      }
+
+      if (installerAction?.mode === 'upload-apk') {
+        installerAction.changelog = apkVersion.trim()
+          ? `Pacote Android APK v${apkVersion.trim()}`
+          : '';
+        installerAction.file_size = apkVersion.trim() || version;
       }
 
       await onSave(payload, solution?.id, installerAction);
@@ -228,6 +267,7 @@ export function SolutionFormModal({
               >
                 <option value="online">Aplicação online (URL)</option>
                 <option value="windows">Aplicativo Windows (Instalador EXE)</option>
+                <option value="android">Aplicativo Android (APK)</option>
               </select>
             </div>
 
@@ -272,7 +312,7 @@ export function SolutionFormModal({
           {/* Icon selector */}
           <div>
             <label className="block text-xs font-medium text-slate-300">Ícone da solução</label>
-            <div className="mt-2 grid grid-cols-4 sm:grid-cols-8 gap-2">
+            <div className="mt-2 grid grid-cols-4 sm:grid-cols-9 gap-2">
               {ICON_OPTIONS.map((iconName) => (
                 <button
                   key={iconName}
@@ -402,6 +442,52 @@ export function SolutionFormModal({
               />
             </div>
           )}
+
+          {/* Optional Android APK storage for any solution */}
+          <div className="rounded-xl border border-white/10 bg-[#17243A] p-4 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs font-semibold text-slate-200">
+                Armazenamento de pacote Android (.apk) — opcional
+              </p>
+              {solution?.latest_apk && (
+                <span className="font-mono text-[11px] text-emerald-300">
+                  Atual: {solution.latest_apk.file_name} (v{solution.latest_apk.version})
+                </span>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div className="sm:col-span-2">
+                <input
+                  type="file"
+                  accept=".apk,application/vnd.android.package-archive"
+                  onChange={(e) => setApkFile(e.target.files?.[0] ?? null)}
+                  className="block w-full text-xs text-slate-300 file:mr-3 file:rounded-lg file:border-0 file:bg-[#2563EB] file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white hover:file:bg-blue-500 cursor-pointer"
+                />
+              </div>
+              <input
+                type="text"
+                value={apkVersion}
+                onChange={(e) => setApkVersion(e.target.value)}
+                placeholder="Versão do APK (ex.: 1.0.0)"
+                className="rounded-lg border border-white/12 bg-[#0B1220] px-3 py-2 font-mono text-xs text-slate-100 focus:border-[#2563EB] focus:outline-none"
+              />
+            </div>
+
+            {isEditing && solution?.latest_apk && !apkFile && (
+              <input
+                type="text"
+                value={apkPublicUrl}
+                onChange={(e) => setApkPublicUrl(e.target.value)}
+                placeholder="/downloads/apks/app.apk ou https://..."
+                className="w-full rounded-lg border border-white/12 bg-[#0B1220] px-3 py-2 font-mono text-xs text-slate-100 placeholder:text-slate-500 focus:border-[#2563EB] focus:outline-none"
+              />
+            )}
+
+            <p className="text-[11px] text-slate-400">
+              Selecione um arquivo <code className="font-mono text-blue-300">.apk</code> para armazená-lo diretamente neste aplicativo ou gerencie múltiplas versões pelo botão <strong>Versões / APK</strong>.
+            </p>
+          </div>
 
           {isEditing && (
             <div>

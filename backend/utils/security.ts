@@ -98,8 +98,11 @@ export function validateAccessUrl(raw: unknown): { valid: boolean; value: string
   }
 }
 
-export const ALLOWED_PUBLICATION_TYPES = ['online', 'windows'] as const;
+export const ALLOWED_PUBLICATION_TYPES = ['online', 'windows', 'android'] as const;
 export type PublicationType = (typeof ALLOWED_PUBLICATION_TYPES)[number];
+
+export const ALLOWED_INSTALLER_PLATFORMS = ['windows', 'android'] as const;
+export type InstallerPlatform = (typeof ALLOWED_INSTALLER_PLATFORMS)[number];
 
 export const ALLOWED_SOLUTION_STATUSES = ['active', 'deploying', 'maintenance', 'draft'] as const;
 export type SolutionStatus = (typeof ALLOWED_SOLUTION_STATUSES)[number];
@@ -121,10 +124,25 @@ export const ALLOWED_ICONS = [
   'Layers',
   'Gauge',
   'Settings2',
+  'Smartphone',
 ] as const;
 
 export function isValidIcon(icon: unknown): icon is string {
   return typeof icon === 'string' && (ALLOWED_ICONS as readonly string[]).includes(icon);
+}
+
+export function sanitizeApkFileName(rawName: string): string {
+  const base = rawName.split(/[\\/]/).pop()?.trim() || 'app.apk';
+  const cleaned = base
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-zA-Z0-9._-]+/g, '_')
+    .replace(/^_+/, '')
+    .slice(0, 120);
+  if (!cleaned.toLowerCase().endsWith('.apk')) {
+    return `${cleaned.replace(/\.+$/, '') || 'app'}.apk`;
+  }
+  return cleaned;
 }
 
 export function isValidEmail(email: string): boolean {

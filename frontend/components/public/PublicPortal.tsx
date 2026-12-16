@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Globe, Monitor, Search } from 'lucide-react';
+import { Globe, Monitor, Search, Smartphone } from 'lucide-react';
 import type {
   Category,
   EcosystemIndicators,
@@ -42,7 +42,7 @@ export function PublicPortal({
   initialStatusFilter = 'all',
   onClearInitialStatusFilter,
 }: PublicPortalProps) {
-  const [selectedType, setSelectedType] = useState<'all' | 'online' | 'windows'>('all');
+  const [selectedType, setSelectedType] = useState<'all' | 'online' | 'windows' | 'android'>('all');
   const [statusFilter, setStatusFilter] = useState<'all' | 'deploying'>(initialStatusFilter);
   const [searchTerm, setSearchTerm] = useState('');
 
@@ -83,7 +83,11 @@ export function PublicPortal({
       if (activeTab === 'systems' && sol.category_slug !== 'sistemas') {
         return false;
       }
-      if (selectedType !== 'all' && sol.publication_type !== selectedType) {
+      if (selectedType === 'android') {
+        if (sol.publication_type !== 'android' && !sol.latest_apk) {
+          return false;
+        }
+      } else if (selectedType !== 'all' && sol.publication_type !== selectedType) {
         return false;
       }
       if (statusFilter === 'deploying' && sol.status !== 'deploying') {
@@ -222,6 +226,18 @@ export function PublicPortal({
                 >
                   <Globe className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Online</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedType('android')}
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer ${
+                    selectedType === 'android'
+                      ? 'bg-[#192943] text-[#F8FAFC]'
+                      : 'text-[#94A3B8] hover:text-[#F8FAFC]'
+                  }`}
+                >
+                  <Smartphone className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Android (APK)</span>
                 </button>
               </div>
             </div>

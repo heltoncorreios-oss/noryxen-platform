@@ -105,7 +105,7 @@ async function ensureSchemaAndSeed(): Promise<void> {
         icon VARCHAR(60) NOT NULL DEFAULT 'Cpu',
         description VARCHAR(320) NOT NULL,
         long_description TEXT NULL,
-        publication_type ENUM('online', 'windows') NOT NULL DEFAULT 'online',
+        publication_type ENUM('online', 'windows', 'android') NOT NULL DEFAULT 'online',
         status ENUM('active', 'deploying', 'maintenance', 'draft') NOT NULL DEFAULT 'active',
         version VARCHAR(40) NOT NULL DEFAULT '1.0.0',
         access_url VARCHAR(500) NULL,
@@ -128,6 +128,7 @@ async function ensureSchemaAndSeed(): Promise<void> {
       CREATE TABLE IF NOT EXISTS installers (
         id INT UNSIGNED NOT NULL AUTO_INCREMENT,
         solution_id INT UNSIGNED NOT NULL,
+        platform ENUM('windows', 'android') NOT NULL DEFAULT 'windows',
         file_name VARCHAR(255) NOT NULL,
         version VARCHAR(40) NOT NULL,
         file_size VARCHAR(40) NOT NULL,
@@ -140,7 +141,7 @@ async function ensureSchemaAndSeed(): Promise<void> {
         updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
         PRIMARY KEY (id),
         KEY idx_installers_solution (solution_id),
-        KEY idx_installers_latest (solution_id, is_latest),
+        KEY idx_installers_latest (solution_id, platform, is_latest),
         CONSTRAINT fk_installers_solution FOREIGN KEY (solution_id) REFERENCES solutions (id)
           ON DELETE CASCADE ON UPDATE CASCADE
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
@@ -165,6 +166,26 @@ async function ensureSchemaAndSeed(): Promise<void> {
           ON DELETE SET NULL ON UPDATE CASCADE
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
     `);
+
+    // Idempotent schema upgrades for existing MySQL databases
+    const [pubCols] = await mysqlPool.query<RowDataPacket[]>(
+      "SHOW COLUMNS FROM solutions LIKE 'publication_type'"
+    );
+    const pubTypeDef = String(pubCols[0]?.Type ?? '');
+    if (pubTypeDef && !pubTypeDef.includes("'android'")) {
+      await mysqlPool.query(
+        "ALTER TABLE solutions MODIFY COLUMN publication_type ENUM('online', 'windows', 'android') NOT NULL DEFAULT 'online'"
+      );
+    }
+
+    const [instPlatformCols] = await mysqlPool.query<RowDataPacket[]>(
+      "SHOW COLUMNS FROM installers LIKE 'platform'"
+    );
+    if (instPlatformCols.length === 0) {
+      await mysqlPool.query(
+        "ALTER TABLE installers ADD COLUMN platform ENUM('windows', 'android') NOT NULL DEFAULT 'windows' AFTER solution_id"
+      );
+    }
   } else if (sqliteDb) {
     sqliteDb.exec(`
       CREATE TABLE IF NOT EXISTS admins (
@@ -210,6 +231,7 @@ async function ensureSchemaAndSeed(): Promise<void> {
       CREATE TABLE IF NOT EXISTS installers (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         solution_id INTEGER NOT NULL,
+        platform TEXT NOT NULL DEFAULT 'windows',
         file_name TEXT NOT NULL,
         version TEXT NOT NULL,
         file_size TEXT NOT NULL,
@@ -236,6 +258,13 @@ async function ensureSchemaAndSeed(): Promise<void> {
         FOREIGN KEY (created_by) REFERENCES admins(id) ON DELETE SET NULL ON UPDATE CASCADE
       );
     `);
+
+    const installerCols = sqliteDb.prepare('PRAGMA table_info(installers)').all() as Array<{
+      name: string;
+    }>;
+    if (!installerCols.some((col) => col.name === 'platform')) {
+      sqliteDb.exec("ALTER TABLE installers ADD COLUMN platform TEXT NOT NULL DEFAULT 'windows'");
+    }
   }
 
   // Seed demonstrative local / initial catalog data when categories table is empty

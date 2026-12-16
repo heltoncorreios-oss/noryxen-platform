@@ -1,12 +1,24 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { History, PackagePlus, Pencil, Trash2, X } from 'lucide-react';
+import {
+  Download,
+  History,
+  Link2,
+  PackagePlus,
+  Pencil,
+  Smartphone,
+  Trash2,
+  Upload,
+  X,
+} from 'lucide-react';
 import type { Installer, Solution } from '../../types/index';
 import {
   addVersionHistoryEntry,
   createInstallerRelease,
   deleteInstaller,
   updateInstaller,
+  uploadApkFile,
 } from '../../services/api';
+import { isValidPublicUrl } from '../../utils/urls';
 
 interface InstallerManagerModalProps {
   solution: Solution;
@@ -15,12 +27,18 @@ interface InstallerManagerModalProps {
   onRefresh: () => Promise<void>;
 }
 
+function formatLocalFileSize(bytes: number): string {
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
 export function InstallerManagerModal({
   solution,
   token,
   onClose,
   onRefresh,
 }: InstallerManagerModalProps) {
+  // Windows EXE state
   const [editingInstaller, setEditingInstaller] = useState<Installer | null>(null);
   const [fileName, setFileName] = useState('');
   const [version, setVersion] = useState(solution.version);
@@ -31,6 +49,20 @@ export function InstallerManagerModal({
   const [checksum, setChecksum] = useState('');
   const [isLatest, setIsLatest] = useState(true);
 
+  // Android APK upload & metadata state (available for any solution)
+  const [apkMode, setApkMode] = useState<'upload' | 'url'>('upload');
+  const [apkFile, setApkFile] = useState<File | null>(null);
+  const [editingApk, setEditingApk] = useState<Installer | null>(null);
+  const [apkFileName, setApkFileName] = useState('');
+  const [apkVersion, setApkVersion] = useState(solution.latest_apk?.version || solution.version);
+  const [apkFileSize, setApkFileSize] = useState('');
+  const [apkReleaseDate, setApkReleaseDate] = useState(new Date().toISOString().slice(0, 10));
+  const [apkPublicUrl, setApkPublicUrl] = useState('');
+  const [apkChangelog, setApkChangelog] = useState('');
+  const [apkChecksum, setApkChecksum] = useState('');
+  const [apkIsLatest, setApkIsLatest] = useState(true);
+
+  // Version history state
   const [noteVersion, setNoteVersion] = useState(solution.version);
   const [noteText, setNoteText] = useState('');
   const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
@@ -73,6 +105,34 @@ export function InstallerManagerModal({
     setIsLatest(true);
   };
 
+  const startEditApk = (apk: Installer) => {
+    setEditingApk(apk);
+    setApkMode('url');
+    setApkFile(null);
+    setApkFileName(apk.file_name);
+    setApkVersion(apk.version);
+    setApkFileSize(apk.file_size);
+    setApkReleaseDate(apk.release_date.slice(0, 10));
+    setApkPublicUrl(apk.public_url || '');
+    setApkChangelog(apk.changelog || '');
+    setApkChecksum(apk.checksum_sha256 || '');
+    setApkIsLatest(Boolean(Number(apk.is_latest)));
+    setFeedback(null);
+  };
+
+  const resetApkForm = () => {
+    setEditingApk(null);
+    setApkFile(null);
+    setApkFileName('');
+    setApkVersion(solution.version);
+    setApkFileSize('');
+    setApkReleaseDate(new Date().toISOString().slice(0, 10));
+    setApkPublicUrl('');
+    setApkChangelog('');
+    setApkChecksum('');
+    setApkIsLatest(true);
+  };
+
   const handleSaveInstaller = async (e: FormEvent) => {
     e.preventDefault();
     setSubmitting(true);
@@ -81,6 +141,7 @@ export function InstallerManagerModal({
     try {
       if (editingInstaller) {
         await updateInstaller(token, editingInstaller.id, {
+          platform: 'windows',
           file_name: fileName,
           version,
           file_size: fileSize,
@@ -93,6 +154,7 @@ export function InstallerManagerModal({
         setFeedback({ type: 'ok', text: 'Metadados do instalador atualizados.' });
       } else {
         await createInstallerRelease(token, solution.id, {
+          platform: 'windows',
           file_name: fileName,
           version,
           file_size: fileSize,
@@ -116,18 +178,86 @@ export function InstallerManagerModal({
     }
   };
 
+  const handleSaveApk = async (e: FormEvent) => {
+    e.preventDefault();
+    setFeedback(null);
+
+    if (apkMode === 'upload' && !editingApk) {
+      if (!apkFile) {
+        setFeedback({ type: 'err', text: 'Selecione um arquivo .apk para enviar.' });
+        return;
+      }
+      if (!apkFile.name.toLowerCase().endsWith('.apk')) {
+        setFeedback({ type: 'err', text: 'Apenas arquivos com extensão .apk são aceitos.' });
+        return;
+      }
+    }
+
+    setSubmitting(true);
+    try {
+      if (editingApk) {
+        await updateInstaller(token, editingApk.id, {
+          platform: 'android',
+          file_name: apkFileName,
+          version: apkVersion,
+          file_size: apkFileSize,
+          release_date: apkReleaseDate,
+          public_url: apkPublicUrl,
+          changelog: apkChangelog,
+          checksum_sha256: apkChecksum,
+          is_latest: apkIsLatest,
+        });
+        setFeedback({ type: 'ok', text: 'Dados do pacote APK atualizados.' });
+      } else if (apkMode === 'upload' && apkFile) {
+        await uploadApkFile(token, solution.id, apkFile, {
+          version: apkVersion.trim() || solution.version,
+          release_date: apkReleaseDate,
+          changelog: apkChangelog.trim(),
+          is_latest: apkIsLatest,
+          update_solution_version: solution.publication_type === 'android',
+        });
+        setFeedback({
+          type: 'ok',
+          text: `APK ${apkFile.name} armazenado no servidor e disponível para download.`,
+        });
+      } else {
+        await createInstallerRelease(token, solution.id, {
+          platform: 'android',
+          file_name: apkFileName,
+          version: apkVersion,
+          file_size: apkFileSize,
+          release_date: apkReleaseDate,
+          public_url: apkPublicUrl,
+          changelog: apkChangelog,
+          checksum_sha256: apkChecksum,
+          is_latest: apkIsLatest,
+        });
+        setFeedback({ type: 'ok', text: `Pacote APK v${apkVersion} registrado com sucesso.` });
+      }
+      resetApkForm();
+      await onRefresh();
+    } catch (err) {
+      setFeedback({
+        type: 'err',
+        text: err instanceof Error ? err.message : 'Falha ao armazenar o pacote APK.',
+      });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   const handleDeleteInstaller = async (id: number) => {
     setSubmitting(true);
     setFeedback(null);
     try {
       await deleteInstaller(token, id);
       setConfirmDeleteId(null);
-      setFeedback({ type: 'ok', text: 'Registro de instalador removido.' });
+      setFeedback({ type: 'ok', text: 'Pacote removido com sucesso.' });
       await onRefresh();
     } catch (err) {
       setFeedback({
         type: 'err',
-        text: err instanceof Error ? err.message : 'Erro ao remover instalador.',
+        text: err instanceof Error ? err.message : 'Erro ao remover pacote.',
       });
     } finally {
       setSubmitting(false);
@@ -167,7 +297,7 @@ export function InstallerManagerModal({
         <div className="flex items-start justify-between gap-4 border-b border-white/[0.08] pb-4">
           <div>
             <p className="text-xs text-slate-400">
-              Gerenciamento de Distribuição · Versão atual:{' '}
+              Gerenciamento de Distribuição e APKs · Versão atual:{' '}
               <span className="font-mono text-slate-200">v{solution.version}</span>
             </p>
             <h2 className="mt-1 font-display text-xl font-bold text-slate-50">
@@ -197,9 +327,347 @@ export function InstallerManagerModal({
           </div>
         )}
 
+        {/* Android APK Storage & Management (Available for ALL solutions) */}
+        <div className="mt-6 space-y-5">
+          <div>
+            <div className="flex items-center gap-2">
+              <Smartphone className="w-4 h-4 text-[#3B82F6]" aria-hidden="true" />
+              <h3 className="text-sm font-semibold text-slate-100">
+                Armazenamento de APK Android (.apk)
+              </h3>
+            </div>
+            <p className="mt-1 text-xs text-slate-400">
+              Envie e armazene diretamente o arquivo <code className="font-mono">.apk</code> no servidor
+              ou vincule uma URL externa para liberar o botão <strong>Baixar APK</strong> neste aplicativo.
+            </p>
+
+            <div className="mt-3 divide-y divide-white/[0.08] rounded-xl border border-white/[0.08] bg-[#17243A]">
+              {solution.apks.length === 0 ? (
+                <p className="p-4 text-xs text-slate-400">
+                  Nenhum arquivo APK armazenado para este aplicativo.
+                </p>
+              ) : (
+                solution.apks.map((apk) => (
+                  <div
+                    key={apk.id}
+                    className="flex flex-wrap items-center justify-between gap-4 p-4 text-xs"
+                  >
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-mono font-semibold text-slate-100">
+                          {apk.file_name}
+                        </span>
+                        <span className="text-slate-500">·</span>
+                        <span className="font-mono tabular-nums text-slate-300">
+                          v{apk.version}
+                        </span>
+                        <span className="text-slate-500">·</span>
+                        <span className="tabular-nums text-slate-400">{apk.file_size}</span>
+                        {Boolean(Number(apk.is_latest)) && (
+                          <>
+                            <span className="text-slate-500">·</span>
+                            <span className="font-medium text-emerald-400">APK principal</span>
+                          </>
+                        )}
+                      </div>
+                      <p
+                        className={`font-mono truncate max-w-xl ${
+                          apk.public_url ? 'text-slate-400' : 'text-amber-400'
+                        }`}
+                      >
+                        {apk.public_url || 'URL de download pendente'}
+                      </p>
+                      {apk.checksum_sha256 && (
+                        <p className="font-mono text-[11px] text-slate-500 truncate max-w-xl">
+                          SHA-256: {apk.checksum_sha256}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      {isValidPublicUrl(apk.public_url) && (
+                        <a
+                          href={apk.public_url}
+                          download={apk.file_name}
+                          className="inline-flex items-center gap-1 rounded-lg border border-blue-500/35 bg-blue-500/10 px-2.5 py-1.5 text-xs font-medium text-blue-200 hover:border-blue-400"
+                        >
+                          <Download className="w-3.5 h-3.5" />
+                          <span>Baixar</span>
+                        </a>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => startEditApk(apk)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-white/12 px-2.5 py-1.5 text-xs text-slate-200 hover:border-blue-500/50 cursor-pointer"
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                        <span>Editar</span>
+                      </button>
+
+                      {confirmDeleteId === apk.id ? (
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteInstaller(apk.id)}
+                            className="rounded-lg bg-red-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-red-500 cursor-pointer"
+                          >
+                            Confirmar
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteId(null)}
+                            className="rounded-lg border border-white/10 px-2 py-1.5 text-xs text-slate-300 cursor-pointer"
+                          >
+                            Cancelar
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteId(apk.id)}
+                          aria-label={`Excluir ${apk.file_name}`}
+                          className="inline-flex items-center justify-center rounded-lg border border-white/10 p-1.5 text-slate-400 hover:border-red-500/40 hover:text-red-300 cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+
+          <form
+            onSubmit={handleSaveApk}
+            className="rounded-xl border border-white/[0.08] bg-[#17243A] p-5 space-y-4"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2 text-sm font-semibold text-slate-100">
+                <Upload className="w-4 h-4 text-[#3B82F6]" />
+                <span>
+                  {editingApk
+                    ? `Editando APK ${editingApk.file_name}`
+                    : 'Armazenar novo APK (.apk)'}
+                </span>
+              </div>
+
+              {editingApk ? (
+                <button
+                  type="button"
+                  onClick={resetApkForm}
+                  className="text-xs text-slate-400 hover:text-white cursor-pointer"
+                >
+                  Cancelar edição
+                </button>
+              ) : (
+                <div className="inline-flex rounded-lg border border-white/10 bg-[#0B1220] p-0.5 text-xs">
+                  <button
+                    type="button"
+                    onClick={() => setApkMode('upload')}
+                    className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 font-medium cursor-pointer ${
+                      apkMode === 'upload'
+                        ? 'bg-[#2563EB] text-white'
+                        : 'text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    <Upload className="w-3 h-3" />
+                    <span>Enviar arquivo .apk</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setApkMode('url')}
+                    className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 font-medium cursor-pointer ${
+                      apkMode === 'url'
+                        ? 'bg-[#2563EB] text-white'
+                        : 'text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    <Link2 className="w-3 h-3" />
+                    <span>Informar URL</span>
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {apkMode === 'upload' && !editingApk ? (
+              <>
+                <div>
+                  <label className="block text-xs text-slate-400">
+                    Arquivo Android (.apk, máx. 250 MB) *
+                  </label>
+                  <div className="mt-1.5 flex flex-wrap items-center gap-3 rounded-xl border border-dashed border-blue-500/40 bg-[#0B1220] p-4">
+                    <input
+                      type="file"
+                      accept=".apk,application/vnd.android.package-archive"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0] ?? null;
+                        setApkFile(file);
+                      }}
+                      className="block w-full text-xs text-slate-300 file:mr-3 file:rounded-lg file:border-0 file:bg-[#2563EB] file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white hover:file:bg-blue-500 cursor-pointer"
+                    />
+                    {apkFile && (
+                      <p className="text-xs text-slate-300 font-mono">
+                        Selecionado: <strong className="text-white">{apkFile.name}</strong> ·{' '}
+                        {formatLocalFileSize(apkFile.size)}
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  <div>
+                    <label className="block text-xs text-slate-400">Versão do APK *</label>
+                    <input
+                      type="text"
+                      required
+                      value={apkVersion}
+                      onChange={(e) => setApkVersion(e.target.value)}
+                      placeholder="1.0.0"
+                      className="mt-1 w-full rounded-lg border border-white/12 bg-[#0B1220] px-3 py-2 font-mono text-xs text-slate-100 focus:border-[#2563EB] focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs text-slate-400">Data de atualização *</label>
+                    <input
+                      type="date"
+                      required
+                      value={apkReleaseDate}
+                      onChange={(e) => setApkReleaseDate(e.target.value)}
+                      className="mt-1 w-full rounded-lg border border-white/12 bg-[#0B1220] px-3 py-2 text-xs text-slate-100 focus:border-[#2563EB] focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs text-slate-400">Notas da versão</label>
+                    <input
+                      type="text"
+                      value={apkChangelog}
+                      onChange={(e) => setApkChangelog(e.target.value)}
+                      placeholder="Melhorias da compilação Android"
+                      className="mt-1 w-full rounded-lg border border-white/12 bg-[#0B1220] px-3 py-2 text-xs text-slate-100 focus:border-[#2563EB] focus:outline-none"
+                    />
+                  </div>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
+                  <div className="sm:col-span-2">
+                    <label className="block text-xs text-slate-400">Nome do arquivo APK *</label>
+                    <input
+                      type="text"
+                      required
+                      value={apkFileName}
+                      onChange={(e) => setApkFileName(e.target.value)}
+                      placeholder="App_v1.0.0.apk"
+                      className="mt-1 w-full rounded-lg border border-white/12 bg-[#0B1220] px-3 py-2 font-mono text-xs text-slate-100 focus:border-[#2563EB] focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs text-slate-400">Versão *</label>
+                    <input
+                      type="text"
+                      required
+                      value={apkVersion}
+                      onChange={(e) => setApkVersion(e.target.value)}
+                      placeholder="1.0.0"
+                      className="mt-1 w-full rounded-lg border border-white/12 bg-[#0B1220] px-3 py-2 font-mono text-xs text-slate-100 focus:border-[#2563EB] focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs text-slate-400">Tamanho *</label>
+                    <input
+                      type="text"
+                      required
+                      value={apkFileSize}
+                      onChange={(e) => setApkFileSize(e.target.value)}
+                      placeholder="18.4 MB"
+                      className="mt-1 w-full rounded-lg border border-white/12 bg-[#0B1220] px-3 py-2 text-xs text-slate-100 focus:border-[#2563EB] focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  <div className="sm:col-span-2">
+                    <label className="block text-xs text-slate-400">
+                      Caminho no servidor ou URL pública do APK
+                    </label>
+                    <input
+                      type="text"
+                      value={apkPublicUrl}
+                      onChange={(e) => setApkPublicUrl(e.target.value)}
+                      placeholder="/downloads/apks/app.apk ou https://..."
+                      className="mt-1 w-full rounded-lg border border-white/12 bg-[#0B1220] px-3 py-2 font-mono text-xs text-slate-100 focus:border-[#2563EB] focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs text-slate-400">Data de atualização *</label>
+                    <input
+                      type="date"
+                      required
+                      value={apkReleaseDate}
+                      onChange={(e) => setApkReleaseDate(e.target.value)}
+                      className="mt-1 w-full rounded-lg border border-white/12 bg-[#0B1220] px-3 py-2 text-xs text-slate-100 focus:border-[#2563EB] focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="block text-xs text-slate-400">Descrição da atualização</label>
+                    <input
+                      type="text"
+                      value={apkChangelog}
+                      onChange={(e) => setApkChangelog(e.target.value)}
+                      placeholder="Novidades da versão Android"
+                      className="mt-1 w-full rounded-lg border border-white/12 bg-[#0B1220] px-3 py-2 text-xs text-slate-100 focus:border-[#2563EB] focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs text-slate-400">SHA-256 (opcional)</label>
+                    <input
+                      type="text"
+                      value={apkChecksum}
+                      onChange={(e) => setApkChecksum(e.target.value)}
+                      placeholder="Hash de integridade"
+                      className="mt-1 w-full rounded-lg border border-white/12 bg-[#0B1220] px-3 py-2 font-mono text-xs text-slate-100 focus:border-[#2563EB] focus:outline-none"
+                    />
+                  </div>
+                </div>
+              </>
+            )}
+
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+              <label className="inline-flex items-center gap-2 text-xs text-slate-200 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={apkIsLatest}
+                  onChange={(e) => setApkIsLatest(e.target.checked)}
+                  className="h-4 w-4 accent-[#2563EB]"
+                />
+                <span>Definir como APK principal de download</span>
+              </label>
+
+              <button
+                type="submit"
+                disabled={submitting}
+                className="rounded-xl bg-[#2563EB] px-4 py-2 text-xs font-semibold text-white hover:bg-blue-500 disabled:opacity-60 cursor-pointer"
+              >
+                {submitting
+                  ? 'Processando...'
+                  : editingApk
+                  ? 'Salvar alterações do APK'
+                  : apkMode === 'upload'
+                  ? 'Enviar e armazenar APK'
+                  : 'Registrar APK'}
+              </button>
+            </div>
+          </form>
+        </div>
+
         {/* Windows Installer Management */}
         {solution.publication_type === 'windows' && (
-          <div className="mt-6 space-y-6">
+          <div className="mt-8 border-t border-white/[0.08] pt-6 space-y-6">
             <div>
               <h3 className="text-sm font-semibold text-slate-100">
                 Instaladores Cadastrados (.exe na Hostinger)
@@ -430,7 +898,7 @@ export function InstallerManagerModal({
           </div>
         )}
 
-        {/* Version History Management (for both Online & Windows) */}
+        {/* Version History Management (for all publication types) */}
         <div className="mt-8 border-t border-white/[0.08] pt-6 space-y-4">
           <div className="flex items-center gap-2 text-sm font-semibold text-slate-100">
             <History className="w-4 h-4 text-[#2563EB]" />

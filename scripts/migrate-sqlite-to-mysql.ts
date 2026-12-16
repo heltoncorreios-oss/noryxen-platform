@@ -31,7 +31,7 @@ interface SolutionRow {
   icon: string;
   description: string;
   long_description: string | null;
-  publication_type: 'online' | 'windows';
+  publication_type: 'online' | 'windows' | 'android';
   status: 'active' | 'deploying' | 'maintenance' | 'draft';
   version: string;
   access_url: string | null;
@@ -45,6 +45,7 @@ interface SolutionRow {
 interface InstallerRow {
   id: number;
   solution_id: number;
+  platform?: 'windows' | 'android';
   file_name: string;
   version: string;
   file_size: string;
@@ -214,7 +215,7 @@ function generateSqlExport(snapshot: Awaited<ReturnType<typeof readSqliteSnapsho
 
   for (const inst of snapshot.installers) {
     lines.push(
-      `INSERT INTO installers (id, solution_id, file_name, version, file_size, release_date, public_url, changelog, checksum_sha256, is_latest, created_at, updated_at) VALUES (${Number(inst.id)}, ${Number(inst.solution_id)}, ${sqlLiteral(inst.file_name)}, ${sqlLiteral(inst.version)}, ${sqlLiteral(inst.file_size)}, ${sqlLiteral(toMysqlDate(inst.release_date))}, ${sqlLiteral(inst.public_url || '')}, ${sqlLiteral(inst.changelog)}, ${sqlLiteral(inst.checksum_sha256)}, ${Number(inst.is_latest)}, ${sqlLiteral(toMysqlDatetime(inst.created_at))}, ${sqlLiteral(toMysqlDatetime(inst.updated_at))}) ON DUPLICATE KEY UPDATE file_name = VALUES(file_name), version = VALUES(version), file_size = VALUES(file_size), release_date = VALUES(release_date), public_url = VALUES(public_url), changelog = VALUES(changelog), checksum_sha256 = VALUES(checksum_sha256), is_latest = VALUES(is_latest), updated_at = VALUES(updated_at);`
+      `INSERT INTO installers (id, solution_id, platform, file_name, version, file_size, release_date, public_url, changelog, checksum_sha256, is_latest, created_at, updated_at) VALUES (${Number(inst.id)}, ${Number(inst.solution_id)}, ${sqlLiteral(inst.platform || 'windows')}, ${sqlLiteral(inst.file_name)}, ${sqlLiteral(inst.version)}, ${sqlLiteral(inst.file_size)}, ${sqlLiteral(toMysqlDate(inst.release_date))}, ${sqlLiteral(inst.public_url || '')}, ${sqlLiteral(inst.changelog)}, ${sqlLiteral(inst.checksum_sha256)}, ${Number(inst.is_latest)}, ${sqlLiteral(toMysqlDatetime(inst.created_at))}, ${sqlLiteral(toMysqlDatetime(inst.updated_at))}) ON DUPLICATE KEY UPDATE platform = VALUES(platform), file_name = VALUES(file_name), version = VALUES(version), file_size = VALUES(file_size), release_date = VALUES(release_date), public_url = VALUES(public_url), changelog = VALUES(changelog), checksum_sha256 = VALUES(checksum_sha256), is_latest = VALUES(is_latest), updated_at = VALUES(updated_at);`
     );
   }
   lines.push('');
@@ -340,9 +341,10 @@ async function migrateDirectToMysql(snapshot: Awaited<ReturnType<typeof readSqli
     for (const inst of snapshot.installers) {
       await connection.execute(
         `INSERT INTO installers
-          (id, solution_id, file_name, version, file_size, release_date, public_url, changelog, checksum_sha256, is_latest, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          (id, solution_id, platform, file_name, version, file_size, release_date, public_url, changelog, checksum_sha256, is_latest, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          ON DUPLICATE KEY UPDATE
+           platform = VALUES(platform),
            file_name = VALUES(file_name),
            version = VALUES(version),
            file_size = VALUES(file_size),
@@ -355,6 +357,7 @@ async function migrateDirectToMysql(snapshot: Awaited<ReturnType<typeof readSqli
         [
           Number(inst.id),
           Number(inst.solution_id),
+          inst.platform || 'windows',
           inst.file_name,
           inst.version,
           inst.file_size,

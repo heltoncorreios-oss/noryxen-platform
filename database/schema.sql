@@ -46,7 +46,7 @@ CREATE TABLE IF NOT EXISTS solutions (
   icon VARCHAR(60) NOT NULL DEFAULT 'Cpu',
   description VARCHAR(320) NOT NULL,
   long_description TEXT NULL,
-  publication_type ENUM('online', 'windows') NOT NULL DEFAULT 'online',
+  publication_type ENUM('online', 'windows', 'android') NOT NULL DEFAULT 'online',
   status ENUM('active', 'deploying', 'maintenance', 'draft') NOT NULL DEFAULT 'active',
   version VARCHAR(40) NOT NULL DEFAULT '1.0.0',
   access_url VARCHAR(500) NULL,
@@ -69,6 +69,7 @@ CREATE TABLE IF NOT EXISTS solutions (
 CREATE TABLE IF NOT EXISTS installers (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT,
   solution_id INT UNSIGNED NOT NULL,
+  platform ENUM('windows', 'android') NOT NULL DEFAULT 'windows',
   file_name VARCHAR(255) NOT NULL,
   version VARCHAR(40) NOT NULL,
   file_size VARCHAR(40) NOT NULL,
@@ -81,7 +82,7 @@ CREATE TABLE IF NOT EXISTS installers (
   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
   KEY idx_installers_solution (solution_id),
-  KEY idx_installers_latest (solution_id, is_latest),
+  KEY idx_installers_latest (solution_id, platform, is_latest),
   CONSTRAINT fk_installers_solution
     FOREIGN KEY (solution_id) REFERENCES solutions (id)
     ON DELETE CASCADE ON UPDATE CASCADE
