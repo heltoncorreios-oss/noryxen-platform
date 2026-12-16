@@ -90,7 +90,11 @@ export function SolutionPage({
   const isAndroid = solution?.publication_type === 'android';
   const latestInstaller = solution?.latest_installer ?? null;
   const latestApk = solution?.latest_apk ?? null;
+  const hasExePackage = Boolean(
+    isWindows || latestInstaller || (solution?.installers && solution.installers.length > 0)
+  );
   const hasAccessUrl = isValidAccessUrl(solution?.access_url);
+  const showAccessSystem = hasAccessUrl && !hasExePackage;
   const hasInstallerUrl = isValidPublicUrl(latestInstaller?.public_url);
   const hasApkUrl = isValidPublicUrl(latestApk?.public_url);
   const typeLabel = isWindows
@@ -189,7 +193,7 @@ export function SolutionPage({
                 </div>
 
                 <div className="shrink-0 flex flex-wrap items-center gap-3">
-                  {hasAccessUrl ? (
+                  {showAccessSystem ? (
                     <a
                       href={solution.access_url}
                       target="_blank"
@@ -200,14 +204,15 @@ export function SolutionPage({
                       <ExternalLink className="w-4 h-4" />
                     </a>
                   ) : (
-                    !isAndroid && (
+                    !isAndroid &&
+                    !hasExePackage && (
                       <span className="inline-block rounded-xl border border-[#263449] bg-[#101A2B] px-4 py-2.5 text-xs font-medium text-amber-400">
                         Endereço de acesso pendente de configuração
                       </span>
                     )
                   )}
 
-                  {isWindows && (
+                  {hasExePackage && (
                     hasInstallerUrl && latestInstaller ? (
                       <a
                         href={latestInstaller.public_url}
@@ -241,7 +246,7 @@ export function SolutionPage({
                         latestApk.public_url.startsWith('http') ? 'noopener noreferrer' : undefined
                       }
                       className={
-                        hasAccessUrl || isWindows
+                        showAccessSystem || hasExePackage
                           ? 'inline-flex items-center gap-2 rounded-xl border border-emerald-500/40 bg-[#101A2B] px-4 py-3 text-sm font-semibold text-emerald-300 hover:border-emerald-400 hover:bg-[#192943] whitespace-nowrap'
                           : 'inline-flex items-center gap-2 rounded-xl border border-[#3B82F6]/40 bg-gradient-to-b from-[#3B82F6] to-[#2563EB] px-5 py-3 text-sm font-semibold text-[#F8FAFC] hover:brightness-110 whitespace-nowrap'
                       }
@@ -272,7 +277,7 @@ export function SolutionPage({
             </section>
 
             {/* Access URL Section */}
-            {(!isAndroid || hasAccessUrl) && (
+            {!hasExePackage && (!isAndroid || hasAccessUrl) && (
               <section className="rounded-2xl border border-[#263449] bg-[#131F32] p-6 sm:p-8">
                 <h2 className="font-display text-lg font-bold text-[#F8FAFC]">
                   Acesso à Aplicação
@@ -286,7 +291,7 @@ export function SolutionPage({
             )}
 
             {/* Distribution / Installer Section */}
-            {isWindows && (
+            {hasExePackage && (
               <section className="rounded-2xl border border-[#263449] bg-[#131F32] p-6 sm:p-8 space-y-5">
                 <div>
                   <h2 className="font-display text-lg font-bold text-[#F8FAFC]">
