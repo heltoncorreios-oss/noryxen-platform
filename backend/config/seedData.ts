@@ -49,10 +49,16 @@ export const DEMO_CATEGORIES: SeedCategory[] = [
     display_order: 2,
   },
   {
+    name: 'Aplicativos',
+    slug: 'aplicativos',
+    description: 'Aplicativos móveis Android (.apk) e ferramentas desktop corporativas.',
+    display_order: 3,
+  },
+  {
     name: 'Utilitários',
     slug: 'utilitarios',
     description: 'Ferramentas auxiliares de produtividade e integração técnica.',
-    display_order: 3,
+    display_order: 4,
   },
 ];
 

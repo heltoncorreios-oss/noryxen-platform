@@ -336,6 +336,21 @@ async function ensureSchemaAndSeed(): Promise<void> {
         );
       }
     }
+  } else {
+    const appsCat = await queryOne<{ id: number }>(
+      "SELECT id FROM categories WHERE slug = 'aplicativos' LIMIT 1"
+    );
+    if (!appsCat) {
+      await execute(
+        'INSERT INTO categories (name, slug, description, display_order) VALUES (?, ?, ?, ?)',
+        [
+          'Aplicativos',
+          'aplicativos',
+          'Aplicativos móveis Android (.apk) e ferramentas desktop corporativas.',
+          3,
+        ]
+      );
+    }
   }
 }
 

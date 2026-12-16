@@ -140,6 +140,8 @@ async function hydrateSolutions(rows: SolutionRow[]) {
 function computeIndicators(
   solutions: Array<{
     category_slug: string;
+    publication_type?: string;
+    latest_apk?: unknown;
     status: string;
     is_published: boolean;
   }>
@@ -149,6 +151,12 @@ function computeIndicators(
     total: published.length,
     automations: published.filter((s) => s.category_slug === 'automacoes').length,
     systems: published.filter((s) => s.category_slug === 'sistemas').length,
+    apps: published.filter(
+      (s) =>
+        s.category_slug === 'aplicativos' ||
+        s.publication_type === 'android' ||
+        Boolean(s.latest_apk)
+    ).length,
     deploying: published.filter((s) => s.status === 'deploying').length,
   };
 }

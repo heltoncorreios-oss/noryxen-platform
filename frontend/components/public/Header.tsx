@@ -14,6 +14,7 @@ const NAV_TABS: Array<{ id: PortalTab; label: string }> = [
   { id: 'home', label: 'Início' },
   { id: 'automations', label: 'Automações' },
   { id: 'systems', label: 'Sistemas' },
+  { id: 'apps', label: 'Aplicativos' },
 ];
 
 export function Header({

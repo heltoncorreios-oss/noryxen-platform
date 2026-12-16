@@ -1,7 +1,7 @@
 export type PublicationType = 'online' | 'windows' | 'android';
 export type InstallerPlatform = 'windows' | 'android';
 export type SolutionStatus = 'active' | 'deploying' | 'maintenance' | 'draft';
-export type PortalTab = 'home' | 'automations' | 'systems';
+export type PortalTab = 'home' | 'automations' | 'systems' | 'apps';
 
 export interface Installer {
   id: number;
@@ -68,6 +68,7 @@ export interface EcosystemIndicators {
   total: number;
   automations: number;
   systems: number;
+  apps: number;
   deploying: number;
 }
 

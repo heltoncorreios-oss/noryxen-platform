@@ -6,7 +6,7 @@ import {
   Clock,
   Cpu,
   Globe,
-  Layers,
+  Smartphone,
 } from 'lucide-react';
 import type { EcosystemIndicators, PortalTab } from '../../types/index';
 
@@ -31,23 +31,16 @@ export function HeroSection({
     detail: string;
     tab: PortalTab;
     statusFilter?: 'all' | 'deploying';
-    Icon: typeof Layers;
+    Icon: typeof Bot;
     highlighted?: boolean;
   }> = [
-    {
-      label: 'Total de soluções',
-      value: indicators.total,
-      detail: 'Disponíveis no ecossistema',
-      tab: 'automations',
-      Icon: Layers,
-      highlighted: true,
-    },
     {
       label: 'Automações',
       value: indicators.automations,
       detail: 'Fluxos e robôs operacionais',
       tab: 'automations',
       Icon: Bot,
+      highlighted: true,
     },
     {
       label: 'Sistemas',
@@ -57,7 +50,14 @@ export function HeroSection({
       Icon: Globe,
     },
     {
-      label: 'Soluções em implantação',
+      label: 'Aplicativos',
+      value: indicators.apps,
+      detail: 'Pacotes Android (.apk) e desktop',
+      tab: 'apps',
+      Icon: Smartphone,
+    },
+    {
+      label: 'Em implantação',
       value: indicators.deploying,
       detail: 'Em fase de publicação assistida',
       tab: 'systems',
@@ -129,6 +129,15 @@ export function HeroSection({
                 <span>Conhecer sistemas</span>
                 <ArrowUpRight className="w-4 h-4 text-[#3B82F6]" aria-hidden="true" />
               </button>
+
+              <button
+                type="button"
+                onClick={() => onNavigateTab('apps')}
+                className="inline-flex items-center gap-2 rounded-xl border border-[#263449] bg-[#131F32] px-5 py-3 text-sm font-semibold text-[#F8FAFC] transition-colors duration-150 hover:border-[#3B82F6]/50 hover:bg-[#192943] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <Smartphone className="w-4 h-4 text-emerald-400" aria-hidden="true" />
+                <span>Ver aplicativos</span>
+              </button>
             </div>
           </div>
 
@@ -160,7 +169,7 @@ export function HeroSection({
 
               <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-4 border-t border-white/[0.06] bg-[#0B1220]/60 backdrop-blur-sm px-5 py-3.5">
                 <p className="text-xs font-medium text-[#F8FAFC]/90">
-                  Arquitetura unificada para automações Windows e sistemas web corporativos
+                  Arquitetura unificada para automações Windows, sistemas web e aplicativos Android
                 </p>
               </div>
             </div>

@@ -74,6 +74,11 @@ export function PublicPortal({
     [categories]
   );
 
+  const appsCategory = useMemo(
+    () => categories.find((c) => c.slug === 'aplicativos') ?? null,
+    [categories]
+  );
+
   const filteredSolutions = useMemo(() => {
     const term = searchTerm.trim().toLowerCase();
     return solutions.filter((sol) => {
@@ -82,6 +87,15 @@ export function PublicPortal({
       }
       if (activeTab === 'systems' && sol.category_slug !== 'sistemas') {
         return false;
+      }
+      if (activeTab === 'apps') {
+        const isApp =
+          sol.category_slug === 'aplicativos' ||
+          sol.publication_type === 'android' ||
+          Boolean(sol.latest_apk);
+        if (!isApp) {
+          return false;
+        }
       }
       if (selectedType === 'android') {
         if (sol.publication_type !== 'android' && !sol.latest_apk) {
@@ -110,15 +124,24 @@ export function PublicPortal({
           'Robôs operacionais e automações dedicadas disponíveis no ecossistema.',
       };
     }
+    if (activeTab === 'apps') {
+      return {
+        title: appsCategory?.name || 'Aplicativos',
+        subtitle:
+          appsCategory?.description ||
+          'Aplicativos móveis Android (.apk) e ferramentas corporativas disponíveis para download.',
+      };
+    }
     return {
       title: systemsCategory?.name || 'Sistemas',
       subtitle:
         systemsCategory?.description ||
         'Plataformas corporativas e sistemas online para controle operacional e gestão.',
     };
-  }, [activeTab, automationsCategory, systemsCategory]);
+  }, [activeTab, automationsCategory, appsCategory, systemsCategory]);
 
-  const isCatalogTab = activeTab === 'automations' || activeTab === 'systems';
+  const isCatalogTab =
+    activeTab === 'automations' || activeTab === 'systems' || activeTab === 'apps';
 
   return (
     <div className="min-h-screen bg-[#0B1220] text-[#F8FAFC] flex flex-col">
@@ -333,6 +356,13 @@ export function PublicPortal({
               className="hover:text-[#F8FAFC] transition-colors cursor-pointer"
             >
               Sistemas
+            </button>
+            <button
+              type="button"
+              onClick={() => handleTabSwitch('apps')}
+              className="hover:text-[#F8FAFC] transition-colors cursor-pointer"
+            >
+              Aplicativos
             </button>
             <button
               type="button"

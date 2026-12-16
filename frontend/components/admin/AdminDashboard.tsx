@@ -64,6 +64,7 @@ export function AdminDashboard({
     total: 0,
     automations: 0,
     systems: 0,
+    apps: 0,
     deploying: 0,
   });
   const [adminsList, setAdminsList] = useState<AdminUser[]>([]);

@@ -48,6 +48,7 @@ export default function App() {
     total: 0,
     automations: 0,
     systems: 0,
+    apps: 0,
     deploying: 0,
   });
   const [loading, setLoading] = useState(true);
@@ -143,9 +144,17 @@ export default function App() {
           if (tab) {
             setPortalTab(tab);
           } else if (portalTab === 'home') {
-            setPortalTab(
-              matchedSolution?.category_slug === 'sistemas' ? 'systems' : 'automations'
-            );
+            if (
+              matchedSolution?.category_slug === 'aplicativos' ||
+              matchedSolution?.publication_type === 'android' ||
+              Boolean(matchedSolution?.latest_apk)
+            ) {
+              setPortalTab('apps');
+            } else {
+              setPortalTab(
+                matchedSolution?.category_slug === 'sistemas' ? 'systems' : 'automations'
+              );
+            }
           }
           setPortalStatusFilter('all');
           navigateTo({ view: 'public' });
