@@ -179,7 +179,7 @@ export function SolutionPage({
 
               <div className="mt-6 flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
                 <div className="flex items-start gap-4">
-                  <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-[#263449] bg-[#101A2B] text-[#3B82F6]">
+                  <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-[#263449] bg-[#101A2B] text-[#3B82F6]">
                     <IconRenderer name={solution.icon} className="h-7 w-7" />
                   </div>
                   <div>

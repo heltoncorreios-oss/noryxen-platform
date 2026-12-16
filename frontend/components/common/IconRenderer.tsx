@@ -39,7 +39,22 @@ export const ICON_MAP: Record<string, LucideIcon> = {
   Smartphone,
 };
 
-export const ICON_OPTIONS = Object.keys(ICON_MAP);
+export const CUSTOM_IMAGE_ICONS: Record<string, { src: string; label: string }> = {
+  CorreiosFrota: {
+    src: '/assets/aistudio/_cone_Correios_Frota_em_Azul_e_Amarelo_5b06717e.png',
+    label: 'Correios Frota',
+  },
+  CorreiosSgpd: {
+    src: '/assets/aistudio/_cone_SGPD_Correios_em_Azul_e_Amarelo_814f9347.png',
+    label: 'SGPD Correios',
+  },
+  CorreiosLoec: {
+    src: '/assets/aistudio/_cone_Correios_LOEC_com_Checklist_e_Pacote_ba40bcd9.png',
+    label: 'Correios LOEC',
+  },
+};
+
+export const ICON_OPTIONS = [...Object.keys(CUSTOM_IMAGE_ICONS), ...Object.keys(ICON_MAP)];
 
 interface IconRendererProps {
   name: string;
@@ -47,6 +62,17 @@ interface IconRendererProps {
 }
 
 export function IconRenderer({ name, className = 'w-5 h-5' }: IconRendererProps) {
+  const custom = CUSTOM_IMAGE_ICONS[name];
+  if (custom) {
+    return (
+      <img
+        src={custom.src}
+        alt={custom.label}
+        referrerPolicy="no-referrer"
+        className="h-full w-full rounded-[inherit] object-cover scale-[1.04]"
+      />
+    );
+  }
   const Icon = ICON_MAP[name] ?? Cpu;
   return <Icon className={className} strokeWidth={1.75} aria-hidden="true" />;
 }

@@ -100,7 +100,7 @@ export function SolutionCard({ solution, onOpenDetails }: SolutionCardProps) {
 
         {/* Icon + Title */}
         <div className="mt-5 flex items-start gap-4">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#263449] bg-[#101A2B] text-[#3B82F6]">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#263449] bg-[#101A2B] text-[#3B82F6]">
             <IconRenderer name={solution.icon} className="h-5 w-5" />
           </div>
           <div className="min-w-0">

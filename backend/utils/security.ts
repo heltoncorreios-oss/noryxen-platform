@@ -125,6 +125,9 @@ export const ALLOWED_ICONS = [
   'Gauge',
   'Settings2',
   'Smartphone',
+  'CorreiosFrota',
+  'CorreiosSgpd',
+  'CorreiosLoec',
 ] as const;
 
 export function isValidIcon(icon: unknown): icon is string {

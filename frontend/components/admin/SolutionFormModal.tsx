@@ -6,7 +6,7 @@ import type {
   Solution,
   SolutionStatus,
 } from '../../types/index';
-import { ICON_OPTIONS, IconRenderer } from '../common/IconRenderer';
+import { CUSTOM_IMAGE_ICONS, ICON_MAP, IconRenderer } from '../common/IconRenderer';
 
 export interface SolutionInstallerFormAction {
   mode: 'update-url' | 'create' | 'upload-apk';
@@ -310,24 +310,56 @@ export function SolutionFormModal({
           </div>
 
           {/* Icon selector */}
-          <div>
+          <div className="space-y-3">
             <label className="block text-xs font-medium text-slate-300">Ícone da solução</label>
-            <div className="mt-2 grid grid-cols-4 sm:grid-cols-9 gap-2">
-              {ICON_OPTIONS.map((iconName) => (
-                <button
-                  key={iconName}
-                  type="button"
-                  onClick={() => setIcon(iconName)}
-                  title={iconName}
-                  className={`flex h-10 items-center justify-center rounded-xl border transition-colors cursor-pointer ${
-                    icon === iconName
-                      ? 'border-[#2563EB] bg-[#2563EB]/20 text-white'
-                      : 'border-white/10 bg-[#0B1220] text-slate-400 hover:text-white'
-                  }`}
-                >
-                  <IconRenderer name={iconName} className="w-4 h-4" />
-                </button>
-              ))}
+
+            <div>
+              <p className="mb-1.5 text-[11px] font-medium text-slate-400">
+                Ícones personalizados Correios
+              </p>
+              <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-6">
+                {Object.entries(CUSTOM_IMAGE_ICONS).map(([iconName, meta]) => (
+                  <button
+                    key={iconName}
+                    type="button"
+                    onClick={() => setIcon(iconName)}
+                    title={meta.label}
+                    className={`flex flex-col items-center gap-1.5 rounded-xl border p-2 transition-colors cursor-pointer ${
+                      icon === iconName
+                        ? 'border-[#3B82F6] bg-[#2563EB]/20 text-white ring-1 ring-[#3B82F6]'
+                        : 'border-white/10 bg-[#0B1220] text-slate-300 hover:border-white/25 hover:text-white'
+                    }`}
+                  >
+                    <span className="h-11 w-11 overflow-hidden rounded-xl border border-white/10">
+                      <IconRenderer name={iconName} className="w-11 h-11" />
+                    </span>
+                    <span className="text-[11px] font-medium leading-tight text-center">
+                      {meta.label}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <p className="mb-1.5 text-[11px] font-medium text-slate-400">Ícones padrão</p>
+              <div className="grid grid-cols-4 sm:grid-cols-9 gap-2">
+                {Object.keys(ICON_MAP).map((iconName) => (
+                  <button
+                    key={iconName}
+                    type="button"
+                    onClick={() => setIcon(iconName)}
+                    title={iconName}
+                    className={`flex h-10 items-center justify-center overflow-hidden rounded-xl border transition-colors cursor-pointer ${
+                      icon === iconName
+                        ? 'border-[#2563EB] bg-[#2563EB]/20 text-white'
+                        : 'border-white/10 bg-[#0B1220] text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    <IconRenderer name={iconName} className="w-4 h-4" />
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
 
