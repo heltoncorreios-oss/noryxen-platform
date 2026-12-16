@@ -588,12 +588,7 @@ export function SolutionPage({
         <div className="mx-auto flex max-w-6xl flex-col gap-4 px-6 py-7 sm:flex-row sm:items-center sm:justify-between">
           <NoryxenLogo />
           <div className="space-y-1 text-left sm:text-right">
-            <p className="text-xs font-medium text-[#F8FAFC]/90">
-              Desenvolvido por Helton Júlio Santos Manoel
-            </p>
-            <p className="text-xs font-medium text-[#94A3B8]">
-              Gerente CDD São Manuel
-            </p>
+            <p className="text-xs font-medium text-[#F8FAFC]/90">CDD São Manuel</p>
             <p className="text-xs text-[#94A3B8]">
               Tecnologia que simplifica. Inteligência que transforma.
             </p>

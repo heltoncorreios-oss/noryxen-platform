@@ -329,10 +329,7 @@ export function PublicPortal({
             <p className="text-xs text-[#94A3B8]">
               Tecnologia que simplifica. Inteligência que transforma.
             </p>
-            <div className="text-xs font-medium text-[#F8FAFC]/90 space-y-0.5">
-              <p>Desenvolvido por Helton Júlio Santos Manoel</p>
-              <p className="text-[#94A3B8]">Gerente CDD São Manuel</p>
-            </div>
+            <p className="text-xs font-medium text-[#F8FAFC]/90">CDD São Manuel</p>
           </div>
 
           <div className="flex flex-wrap items-center gap-5 text-xs text-[#94A3B8]">
