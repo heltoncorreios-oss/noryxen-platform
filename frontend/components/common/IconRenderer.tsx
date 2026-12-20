@@ -52,6 +52,14 @@ export const CUSTOM_IMAGE_ICONS: Record<string, { src: string; label: string }> 
     src: '/assets/aistudio/_cone_Correios_LOEC_com_Checklist_e_Pacote_ba40bcd9.png',
     label: 'Correios LOEC',
   },
+  DocScan: {
+    src: '/assets/aistudio/DocScan_7eaa457a.png',
+    label: 'DocScan',
+  },
+  ScreenRecorder: {
+    src: '/assets/aistudio/ScreenRecorder_cfbda1a9.png',
+    label: 'Screen Recorder',
+  },
 };
 
 export const ICON_OPTIONS = [...Object.keys(CUSTOM_IMAGE_ICONS), ...Object.keys(ICON_MAP)];

@@ -315,9 +315,9 @@ export function SolutionFormModal({
 
             <div>
               <p className="mb-1.5 text-[11px] font-medium text-slate-400">
-                Ícones personalizados Correios
+                Ícones personalizados
               </p>
-              <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-6">
+              <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-5">
                 {Object.entries(CUSTOM_IMAGE_ICONS).map(([iconName, meta]) => (
                   <button
                     key={iconName}
