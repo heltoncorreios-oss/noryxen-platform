@@ -60,6 +60,14 @@ export const CUSTOM_IMAGE_ICONS: Record<string, { src: string; label: string }> 
     src: '/assets/aistudio/ScreenRecorder_cfbda1a9.png',
     label: 'Screen Recorder',
   },
+  CorreiosRecondicionados: {
+    src: '/assets/aistudio/Controle_de_Objetos_Recondicionados_60dbed50.png',
+    label: 'Objetos Recondicionados',
+  },
+  CorreiosRefugo: {
+    src: '/assets/aistudio/_cone_Correios_Controle_de_Refugo_e5c61741.png',
+    label: 'Controle de Refugo',
+  },
 };
 
 export const ICON_OPTIONS = [...Object.keys(CUSTOM_IMAGE_ICONS), ...Object.keys(ICON_MAP)];
