@@ -351,6 +351,73 @@ async function ensureSchemaAndSeed(): Promise<void> {
         ]
       );
     }
+
+    const roboTransferSeed = DEMO_SOLUTIONS.find((s) => s.slug === 'robotransfer');
+    if (roboTransferSeed) {
+      const existingTransfer = await queryOne<{ id: number }>(
+        "SELECT id FROM solutions WHERE slug = 'robotransfer' LIMIT 1"
+      );
+      if (!existingTransfer) {
+        const autoCat = await queryOne<{ id: number }>(
+          "SELECT id FROM categories WHERE slug = 'automacoes' LIMIT 1"
+        );
+        if (autoCat) {
+          const insertedSol = await execute(
+            `INSERT INTO solutions
+              (category_id, name, slug, icon, description, long_description, publication_type, status, version, access_url, is_published, featured, display_order)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            [
+              autoCat.id,
+              roboTransferSeed.name,
+              roboTransferSeed.slug,
+              roboTransferSeed.icon,
+              roboTransferSeed.description,
+              roboTransferSeed.long_description,
+              roboTransferSeed.publication_type,
+              roboTransferSeed.status,
+              roboTransferSeed.version,
+              roboTransferSeed.access_url,
+              roboTransferSeed.is_published,
+              roboTransferSeed.featured,
+              roboTransferSeed.display_order,
+            ]
+          );
+
+          let installerId: number | null = null;
+          if (roboTransferSeed.installer) {
+            const insertedInst = await execute(
+              `INSERT INTO installers
+                (solution_id, file_name, version, file_size, release_date, public_url, changelog, is_latest)
+               VALUES (?, ?, ?, ?, ?, ?, ?, 1)`,
+              [
+                insertedSol.insertId,
+                roboTransferSeed.installer.file_name,
+                roboTransferSeed.installer.version,
+                roboTransferSeed.installer.file_size,
+                roboTransferSeed.installer.release_date,
+                roboTransferSeed.installer.public_url,
+                roboTransferSeed.installer.changelog,
+              ]
+            );
+            installerId = insertedInst.insertId;
+          }
+
+          for (const entry of roboTransferSeed.history) {
+            await execute(
+              `INSERT INTO version_history (solution_id, installer_id, version, release_notes, released_at)
+               VALUES (?, ?, ?, ?, ?)`,
+              [
+                insertedSol.insertId,
+                entry.linkedToInstaller ? installerId : null,
+                entry.version,
+                entry.release_notes,
+                entry.released_at,
+              ]
+            );
+          }
+        }
+      }
+    }
   }
 }
 

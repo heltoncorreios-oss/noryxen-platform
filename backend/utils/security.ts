@@ -132,6 +132,7 @@ export const ALLOWED_ICONS = [
   'ScreenRecorder',
   'CorreiosRecondicionados',
   'CorreiosRefugo',
+  'CorreiosRoboTransfer',
 ] as const;
 
 export function isValidIcon(icon: unknown): icon is string {

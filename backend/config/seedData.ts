@@ -172,6 +172,38 @@ export const DEMO_SOLUTIONS: SeedSolution[] = [
     ],
   },
   {
+    categorySlug: 'automacoes',
+    name: 'ROBOTRANSFER',
+    slug: 'robotransfer',
+    icon: 'CorreiosRoboTransfer',
+    description: 'Automação para transferência e movimentação de arquivos e dados operacionais.',
+    long_description:
+      'Aplicativo Windows dedicado à automatização de transferências, envio e recebimento de arquivos e informações operacionais dos Correios.',
+    publication_type: 'windows',
+    status: 'active',
+    version: '1.0.0',
+    access_url: '',
+    is_published: 1,
+    featured: 0,
+    display_order: 4,
+    installer: {
+      file_name: 'RoboTransfer_Setup_1.0.0.exe',
+      version: '1.0.0',
+      file_size: 'N/D',
+      release_date: '2026-12-23',
+      public_url: '',
+      changelog: 'Cadastro inicial da automação RoboTransfer no ecossistema.',
+    },
+    history: [
+      {
+        version: '1.0.0',
+        release_notes: 'Cadastro inicial da automação RoboTransfer no ecossistema.',
+        released_at: '2026-12-23 09:00:00',
+        linkedToInstaller: true,
+      },
+    ],
+  },
+  {
     categorySlug: 'sistemas',
     name: 'CONTROLE DE OBJETOS RECONDICIONADOS',
     slug: 'controle-de-objetos-recondicionados',

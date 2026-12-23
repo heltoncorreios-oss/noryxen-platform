@@ -68,6 +68,10 @@ export const CUSTOM_IMAGE_ICONS: Record<string, { src: string; label: string }> 
     src: '/assets/aistudio/_cone_Correios_Controle_de_Refugo_e5c61741.png',
     label: 'Controle de Refugo',
   },
+  CorreiosRoboTransfer: {
+    src: '/assets/aistudio/_cone_RoboTransfer_dos_Correios__1__46725903.png',
+    label: 'RoboTransfer',
+  },
 };
 
 export const ICON_OPTIONS = [...Object.keys(CUSTOM_IMAGE_ICONS), ...Object.keys(ICON_MAP)];
