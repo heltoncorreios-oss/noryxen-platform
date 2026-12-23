@@ -39,7 +39,10 @@ export const ICON_MAP: Record<string, LucideIcon> = {
   Smartphone,
 };
 
-export const CUSTOM_IMAGE_ICONS: Record<string, { src: string; label: string }> = {
+export const CUSTOM_IMAGE_ICONS: Record<
+  string,
+  { src: string; label: string; fit?: 'cover' | 'contain' }
+> = {
   CorreiosFrota: {
     src: '/assets/aistudio/_cone_Correios_Frota_em_Azul_e_Amarelo_5b06717e.png',
     label: 'Correios Frota',
@@ -72,6 +75,11 @@ export const CUSTOM_IMAGE_ICONS: Record<string, { src: string; label: string }> 
     src: '/assets/aistudio/_cone_RoboTransfer_dos_Correios__1__46725903.png',
     label: 'RoboTransfer',
   },
+  CorreiosGeraeBauru: {
+    src: '/assets/aistudio/Logo_Correios_Gerae_Bauru_549506b0.png',
+    label: 'Correios GERAE BAURU',
+    fit: 'contain',
+  },
 };
 
 export const ICON_OPTIONS = [...Object.keys(CUSTOM_IMAGE_ICONS), ...Object.keys(ICON_MAP)];
@@ -89,7 +97,11 @@ export function IconRenderer({ name, className = 'w-5 h-5' }: IconRendererProps)
         src={custom.src}
         alt={custom.label}
         referrerPolicy="no-referrer"
-        className="h-full w-full rounded-[inherit] object-cover scale-[1.04]"
+        className={
+          custom.fit === 'contain'
+            ? 'h-full w-full rounded-[inherit] bg-white object-contain p-0.5'
+            : 'h-full w-full rounded-[inherit] object-cover scale-[1.04]'
+        }
       />
     );
   }
